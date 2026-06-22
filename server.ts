@@ -317,7 +317,7 @@ You must respond in solid JSON matching the following schema structure:
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.warn("Gemini problem-solver rate limited or offline. Serving dynamic fallback:", error.message || error);
+    console.log("[Gemini Fallback] Problem solver active.");
     const systemName = problem.toLowerCase().includes("caption") || problem.toLowerCase().includes("writer")
       ? "Content & Caption Approval Rigor Workflow"
       : problem.toLowerCase().includes("shoot") || problem.toLowerCase().includes("location")
@@ -407,7 +407,7 @@ Generate the onboarding, launch elements, and structural outline in solid JSON m
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.warn("Gemini workflow-generator rate limited or offline. Serving dynamic fallback:", error.message || error);
+    console.log("[Gemini Fallback] Workflow generator active.");
     res.json({
       industryNotes: `Establish deep premium brand alignment focusing directly on visual elegance, contrast themes, and consistent post frequency related to: ${brief}`,
       onboardingChecklist: [
@@ -490,7 +490,7 @@ Represent this in solid JSON:
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.warn("Gemini task-breakdown rate limited or offline. Serving dynamic fallback:", error.message || error);
+    console.log("[Gemini Fallback] Task breakdown active.");
     res.json({
       overallSummary: `Actionable sub-task division to successfully accomplish: ${taskRequest}`,
       brokenSubtasks: [
@@ -579,7 +579,7 @@ Return a solid JSON payload matching this schema:
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.warn("Gemini daily-planner rate limited or offline. Serving dynamic fallback:", error.message || error);
+    console.log("[Gemini Fallback] Daily planner active.");
     res.json({
       tacticalFocus: "Align pending visual designs and content schedules for your core active brand client roster.",
       alerts: [
@@ -689,7 +689,7 @@ Please output a solid JSON payload matching this exact schema:
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.warn("Gemini campaign-architect rate limited or offline. Serving dynamic fallback:", error.message || error);
+    console.log("[Gemini Fallback] Campaign architect active.");
     const dateStr = currentDate || "2026-06-21";
     res.json({
       campaignName: `SMM Campaign Roadmap: ${projectDescription.substring(0, 35)}...`,

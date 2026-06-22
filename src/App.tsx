@@ -14,7 +14,7 @@ import {
   Coins
 } from "lucide-react";
 
-import { Client, Employee, Task, ShootPlan, ContentCalendarItem, CustomizationSettings } from "./types";
+import { Client, Employee, Task, ShootPlan, ContentCalendarItem, CustomizationSettings, Expenditure } from "./types";
 import {
   SEED_CLIENTS,
   SEED_EMPLOYEES,
@@ -75,6 +75,17 @@ export default function App() {
     return local ? JSON.parse(local) : DEFAULT_CUSTOMIZATION;
   });
 
+  const [expenditures, setExpenditures] = useState<Expenditure[]>(() => {
+    const local = localStorage.getItem("nimai_expenditures");
+    return local ? JSON.parse(local) : [
+      { id: "exp-1", description: "Gemini Pro API production keys billing", category: "AI & Server Keys", amount: 16500, date: "2026-06-20" },
+      { id: "exp-2", description: "Office Space Lease - World Trade Park Jaipur", category: "Rent & Space", amount: 45000, date: "2026-06-01" },
+      { id: "exp-3", description: "Adobe Creative Cloud Corporate Suite Licenses", category: "Software Licenses", amount: 28400, date: "2026-06-10" },
+      { id: "exp-4", description: "High-Speed Fiber Commercial Broadband Wifi", category: "Utility Bills", amount: 7200, date: "2026-06-05" },
+      { id: "exp-5", description: "Premium Cinematic Sony FX3 Camera Rental", category: "Hardware/Equip Rental", amount: 14500, date: "2026-06-18" },
+    ];
+  });
+
   // Current session auth state
   const [currentUser, setCurrentUser] = useState<Employee | null>(() => {
     const local = localStorage.getItem("nimai_current_user");
@@ -88,14 +99,81 @@ export default function App() {
         const response = await fetch("/api/db");
         if (response.ok) {
           const dbData = await response.json();
-          if (dbData.clients) setClients(dbData.clients);
-          if (dbData.employees) setEmployees(dbData.employees);
-          if (dbData.tasks) setTasks(dbData.tasks);
-          if (dbData.shoots) setShoots(dbData.shoots);
-          if (dbData.contentCalendar) setContentCalendar(dbData.contentCalendar);
-          if (dbData.customSettings) setCustomSettings(dbData.customSettings);
+          
+          // Get values that are already defined locally on first hit
+          const localClients = localStorage.getItem("nimai_clients");
+          const localEmployees = localStorage.getItem("nimai_employees");
+          const localTasks = localStorage.getItem("nimai_tasks");
+          const localShoots = localStorage.getItem("nimai_shoots");
+          const localContent = localStorage.getItem("nimai_content_calendar");
+          const localSettings = localStorage.getItem("nimai_custom_settings");
+          const localExpenditures = localStorage.getItem("nimai_expenditures");
+
+          const parsedLocalClients = localClients ? JSON.parse(localClients) : [];
+          const parsedLocalEmployees = localEmployees ? JSON.parse(localEmployees) : [];
+          const parsedLocalTasks = localTasks ? JSON.parse(localTasks) : [];
+          const parsedLocalShoots = localShoots ? JSON.parse(localShoots) : [];
+          const parsedLocalContent = localContent ? JSON.parse(localContent) : [];
+          const parsedLocalSettings = localSettings ? JSON.parse(localSettings) : null;
+          const parsedLocalExpenditures = localExpenditures ? JSON.parse(localExpenditures) : [];
+
+          // Safe non-overwriting merge logic:
+          // PRIORITIZE the custom-fed local data if it exists, otherwise pull from server, otherwise fallback to default seed
+          const mergedClients = (parsedLocalClients && parsedLocalClients.length > 0) 
+            ? parsedLocalClients 
+            : ((dbData.clients && dbData.clients.length > 0) ? dbData.clients : SEED_CLIENTS);
+          setClients(mergedClients);
+
+          const mergedEmployees = (parsedLocalEmployees && parsedLocalEmployees.length > 0) 
+            ? parsedLocalEmployees 
+            : ((dbData.employees && dbData.employees.length > 0) ? dbData.employees : SEED_EMPLOYEES);
+          setEmployees(mergedEmployees);
+
+          const mergedTasks = (parsedLocalTasks && parsedLocalTasks.length > 0) 
+            ? parsedLocalTasks 
+            : ((dbData.tasks && dbData.tasks.length > 0) ? dbData.tasks : SEED_TASKS);
+          setTasks(mergedTasks);
+
+          const mergedShoots = (parsedLocalShoots && parsedLocalShoots.length > 0) 
+            ? parsedLocalShoots 
+            : ((dbData.shoots && dbData.shoots.length > 0) ? dbData.shoots : SEED_SHOOTS);
+          setShoots(mergedShoots);
+
+          const mergedContent = (parsedLocalContent && parsedLocalContent.length > 0) 
+            ? parsedLocalContent 
+            : ((dbData.contentCalendar && dbData.contentCalendar.length > 0) ? dbData.contentCalendar : SEED_CONTENT_CALENDAR);
+          setContentCalendar(mergedContent);
+
+          const mergedSettings = parsedLocalSettings || dbData.customSettings || DEFAULT_CUSTOMIZATION;
+          setCustomSettings(mergedSettings);
+
+          const mergedExpenditures = (parsedLocalExpenditures && parsedLocalExpenditures.length > 0)
+            ? parsedLocalExpenditures
+            : ((dbData.expenditures && dbData.expenditures.length > 0) ? dbData.expenditures : [
+                { id: "exp-1", description: "Gemini Pro API production keys billing", category: "AI & Server Keys", amount: 16500, date: "2026-06-20" },
+                { id: "exp-2", description: "Office Space Lease - World Trade Park Jaipur", category: "Rent & Space", amount: 45000, date: "2026-06-01" },
+                { id: "exp-3", description: "Adobe Creative Cloud Corporate Suite Licenses", category: "Software Licenses", amount: 28400, date: "2026-06-10" },
+                { id: "exp-4", description: "High-Speed Fiber Commercial Broadband Wifi", category: "Utility Bills", amount: 7200, date: "2026-06-05" },
+                { id: "exp-5", description: "Premium Cinematic Sony FX3 Camera Rental", category: "Hardware/Equip Rental", amount: 14500, date: "2026-06-18" },
+              ]);
+          setExpenditures(mergedExpenditures);
           
           hasLoadedFromServer.current = true;
+
+          // Always sync back to keep the server and client files in perfect alignment!
+          await fetch("/api/db", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              clients: mergedClients,
+              employees: mergedEmployees,
+              tasks: mergedTasks,
+              shoots: mergedShoots,
+              contentCalendar: mergedContent,
+              customSettings: mergedSettings,
+              expenditures: mergedExpenditures
+            })
+          });
         }
       } catch (err) {
         console.error("Failed to load real-time database from server:", err);
@@ -151,6 +229,7 @@ export default function App() {
     localStorage.setItem("nimai_shoots", JSON.stringify(shoots));
     localStorage.setItem("nimai_content_calendar", JSON.stringify(contentCalendar));
     localStorage.setItem("nimai_custom_settings", JSON.stringify(customSettings));
+    localStorage.setItem("nimai_expenditures", JSON.stringify(expenditures));
 
     // Only sync to server if we loaded first AND we are past the initial load settle window
     if (isLoaded && hasLoadedFromServer.current && !isInitialLoading.current) {
@@ -161,12 +240,13 @@ export default function App() {
           tasks,
           shoots,
           contentCalendar,
-          customSettings
+          customSettings,
+          expenditures
         });
       }, 1000);
       return () => clearTimeout(delayDebounceFn);
     }
-  }, [clients, employees, tasks, shoots, contentCalendar, customSettings, isLoaded]);
+  }, [clients, employees, tasks, shoots, contentCalendar, customSettings, expenditures, isLoaded]);
 
   // CRUD handlers
   const handleAddClient = (nc: Client) => setClients([...clients, nc]);
@@ -277,7 +357,16 @@ export default function App() {
       case "customizer":
         return <CustomizerPanel customSettings={customSettings} onUpdateSettings={setCustomSettings} />;
       case "financials":
-        return <SuperAdminSuite clients={clients} employees={employees} onUpdateClient={handleUpdateClient} onUpdateEmployee={handleUpdateEmployee} />;
+        return (
+          <SuperAdminSuite 
+            clients={clients} 
+            employees={employees} 
+            expenditures={expenditures}
+            onUpdateExpenditures={setExpenditures}
+            onUpdateClient={handleUpdateClient} 
+            onUpdateEmployee={handleUpdateEmployee} 
+          />
+        );
       case "ai":
         return <AiBriefing clients={clients} employees={employees} tasks={tasks} onApplySystem={handleApplySystemFromAI} onInjectTasks={handleInjectTasksFromAI as any} />;
       case "reports":

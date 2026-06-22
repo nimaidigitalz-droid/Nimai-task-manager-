@@ -21,11 +21,13 @@ import {
   Wallet,
   Coins
 } from "lucide-react";
-import { Client, Employee } from "../types";
+import { Client, Employee, Expenditure } from "../types";
 
 interface SuperAdminSuiteProps {
   clients: Client[];
   employees: Employee[];
+  expenditures: Expenditure[];
+  onUpdateExpenditures: (exps: Expenditure[]) => void;
   onUpdateClient: (updatedClient: Client) => void;
   onUpdateEmployee: (updatedEmployee: Employee) => void;
 }
@@ -51,6 +53,8 @@ interface SavedInvoice {
 export default function SuperAdminSuite({ 
   clients, 
   employees, 
+  expenditures,
+  onUpdateExpenditures,
   onUpdateClient, 
   onUpdateEmployee 
 }: SuperAdminSuiteProps) {
@@ -96,25 +100,13 @@ export default function SuperAdminSuite({
   const [activeInvoicePreview, setActiveInvoicePreview] = useState<SavedInvoice | null>(null);
 
   // --- REAL-TIME EXPENDITURES STATE ---
-  const [expenditures, setExpenditures] = useState<{ id: string; description: string; category: string; amount: number; date: string }[]>(() => {
-    const local = localStorage.getItem("nimai_expenditures");
-    return local ? JSON.parse(local) : [
-      { id: "exp-1", description: "Gemini Pro API production keys billing", category: "AI & Server Keys", amount: 16500, date: "2026-06-20" },
-      { id: "exp-2", description: "Office Space Lease - World Trade Park Jaipur", category: "Rent & Space", amount: 45000, date: "2026-06-01" },
-      { id: "exp-3", description: "Adobe Creative Cloud Corporate Suite Licenses", category: "Software Licenses", amount: 28400, date: "2026-06-10" },
-      { id: "exp-4", description: "High-Speed Fiber Commercial Broadband Wifi", category: "Utility Bills", amount: 7200, date: "2026-06-05" },
-      { id: "exp-5", description: "Premium Cinematic Sony FX3 Camera Rental", category: "Hardware/Equip Rental", amount: 14500, date: "2026-06-18" },
-    ];
-  });
+  const [confirmDeleteExpId, setConfirmDeleteExpId] = useState<string | null>(null);
+  const setExpenditures = onUpdateExpenditures;
 
   const [newExpDesc, setNewExpDesc] = useState("");
   const [newExpCategory, setNewExpCategory] = useState("Software Licenses");
   const [newExpAmount, setNewExpAmount] = useState<string>("");
   const [newExpDate, setNewExpDate] = useState(new Date().toISOString().split("T")[0]);
-
-  useEffect(() => {
-    localStorage.setItem("nimai_expenditures", JSON.stringify(expenditures));
-  }, [expenditures]);
 
   // --- STATE FOR STAFF ATTENDANCE ---
   // Seed local staff attendance for physical/virtual check-ins
@@ -821,15 +813,13 @@ export default function SuperAdminSuite({
                                 </span>
                               </td>
                               <td className="p-3 text-right font-mono font-bold text-rose-400">{formatINR(exp.amount)}</td>
-                              <td className="p-3 text-center">
+                              <td className="p-3 text-center whitespace-nowrap min-w-[100px]">
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    if (confirm(`Remove this expenditure record for "${exp.description}"?`)) {
-                                      setExpenditures(expenditures.filter(e => e.id !== exp.id));
-                                    }
+                                    setExpenditures(expenditures.filter(e => e.id !== exp.id));
                                   }}
-                                  className="p-1 text-slate-400 hover:text-rose-400 rounded transition-all cursor-pointer"
+                                  className="p-1.5 text-slate-400 hover:text-rose-400 rounded transition-all cursor-pointer flex items-center justify-center mx-auto hover:bg-rose-500/10"
                                   title="Delete record"
                                 >
                                   <Trash2 className="w-4 h-4" />

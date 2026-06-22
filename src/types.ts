@@ -170,3 +170,11 @@ export interface CustomizationSettings {
   shootChecklists: string[];
   reportTemplates: string[];
 }
+
+export interface Expenditure {
+  id: string;
+  description: string;
+  category: string;
+  amount: number;
+  date: string;
+}
