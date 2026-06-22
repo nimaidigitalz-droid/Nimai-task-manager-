@@ -10,7 +10,8 @@ import {
   Sparkles,
   BarChart3,
   Waves,
-  ShieldCheck
+  ShieldCheck,
+  Coins
 } from "lucide-react";
 
 import { Client, Employee, Task, ShootPlan, ContentCalendarItem, CustomizationSettings } from "./types";
@@ -38,6 +39,7 @@ import SuperAdminSuite from "./components/SuperAdminSuite";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>("dashboard");
+  const [isLoaded, setIsLoaded] = useState<boolean>(false);
 
   // Persistent States
   const [clients, setClients] = useState<Client[]>(() => {
@@ -76,6 +78,43 @@ export default function App() {
     return local ? JSON.parse(local) : null;
   });
 
+  // 1. Fetch live shared real-time database from server on mount
+  useEffect(() => {
+    async function loadDatabase() {
+      try {
+        const response = await fetch("/api/db");
+        if (response.ok) {
+          const dbData = await response.json();
+          if (dbData.clients) setClients(dbData.clients);
+          if (dbData.employees) setEmployees(dbData.employees);
+          if (dbData.tasks) setTasks(dbData.tasks);
+          if (dbData.shoots) setShoots(dbData.shoots);
+          if (dbData.contentCalendar) setContentCalendar(dbData.contentCalendar);
+          if (dbData.customSettings) setCustomSettings(dbData.customSettings);
+        }
+      } catch (err) {
+        console.error("Failed to load real-time database from server:", err);
+      } finally {
+        setIsLoaded(true);
+      }
+    }
+    loadDatabase();
+  }, []);
+
+  // Sync API writer
+  const syncWithServer = async (fields: any) => {
+    if (!isLoaded) return;
+    try {
+      await fetch("/api/db", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fields)
+      });
+    } catch (err) {
+      console.error("Failed to perform real-time back-end persistence audit:", err);
+    }
+  };
+
   // Sync back to local storage
   useEffect(() => {
     if (currentUser) {
@@ -87,38 +126,44 @@ export default function App() {
 
   // Keep active login session information dynamically synced with live roster revisions
   useEffect(() => {
-    if (currentUser) {
+    if (currentUser && isLoaded) {
       const match = employees.find(emp => emp.id === currentUser.id);
       if (match && JSON.stringify(match) !== JSON.stringify(currentUser)) {
         setCurrentUser(match);
       }
     }
-  }, [employees, currentUser]);
+  }, [employees, currentUser, isLoaded]);
 
-  // Sync back to local storage
+  // Sync back to local storage and backend
   useEffect(() => {
     localStorage.setItem("nimai_clients", JSON.stringify(clients));
-  }, [clients]);
+    if (isLoaded) syncWithServer({ clients });
+  }, [clients, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_employees", JSON.stringify(employees));
-  }, [employees]);
+    if (isLoaded) syncWithServer({ employees });
+  }, [employees, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_tasks", JSON.stringify(tasks));
-  }, [tasks]);
+    if (isLoaded) syncWithServer({ tasks });
+  }, [tasks, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_shoots", JSON.stringify(shoots));
-  }, [shoots]);
+    if (isLoaded) syncWithServer({ shoots });
+  }, [shoots, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_content_calendar", JSON.stringify(contentCalendar));
-  }, [contentCalendar]);
+    if (isLoaded) syncWithServer({ contentCalendar });
+  }, [contentCalendar, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_custom_settings", JSON.stringify(customSettings));
-  }, [customSettings]);
+    if (isLoaded) syncWithServer({ customSettings });
+  }, [customSettings, isLoaded]);
 
   // CRUD handlers
   const handleAddClient = (nc: Client) => setClients([...clients, nc]);
@@ -162,6 +207,17 @@ export default function App() {
     setActiveTab("tasks");
     alert(`Successfully injected ${generated.length} strategic subtasks to the main queue!`);
   };
+
+  // Loading state gate for live database sync
+  if (!isLoaded) {
+    return (
+      <div id="loading-overlay" className="min-h-screen bg-[#020d1a] flex flex-col justify-center items-center font-sans text-slate-200">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-cyan-400 mb-4"></div>
+        <div className="text-sm font-black tracking-widest uppercase text-cyan-400">Loading Nimai OS</div>
+        <div className="text-[10px] text-slate-350 mt-1 uppercase font-extrabold tracking-wider">Synchronizing secure agency cloud database...</div>
+      </div>
+    );
+  }
 
   // Auth gate checks: resolve live employee record dynamically from live roster state
   const liveCurrentUser = currentUser ? (employees.find(emp => emp.id === currentUser.id) || currentUser) : null;
@@ -216,7 +272,7 @@ export default function App() {
         );
       case "customizer":
         return <CustomizerPanel customSettings={customSettings} onUpdateSettings={setCustomSettings} />;
-      case "superadmin":
+      case "financials":
         return <SuperAdminSuite clients={clients} employees={employees} onUpdateClient={handleUpdateClient} onUpdateEmployee={handleUpdateEmployee} />;
       case "ai":
         return <AiBriefing clients={clients} employees={employees} tasks={tasks} onApplySystem={handleApplySystemFromAI} onInjectTasks={handleInjectTasksFromAI as any} />;
@@ -257,7 +313,7 @@ export default function App() {
           <nav className="px-4 space-y-1">
             <SidebarItem label="Dashboard" active={activeTab === "dashboard"} icon={<LayoutDashboard className="w-4 h-4" />} onClick={() => setActiveTab("dashboard")} />
             <SidebarItem label="Brand CRM" active={activeTab === "clients"} icon={<UserCircle className="w-4 h-4" />} onClick={() => setActiveTab("clients")} />
-            <SidebarItem label="Super Admin HQ" active={activeTab === "superadmin"} icon={<ShieldCheck className="w-4 h-4 text-cyan-400" />} onClick={() => setActiveTab("superadmin")} />
+            <SidebarItem label="Financials" active={activeTab === "financials"} icon={<Coins className="w-4 h-4 text-cyan-400" />} onClick={() => setActiveTab("financials")} />
             <SidebarItem label="Roster Staff" active={activeTab === "employees"} icon={<Users className="w-4 h-4" />} onClick={() => setActiveTab("employees")} />
             <SidebarItem label="Operations Queue" active={activeTab === "tasks"} icon={<CheckSquare className="w-4 h-4" />} onClick={() => setActiveTab("tasks")} />
             <SidebarItem label="Production & Calendar" active={activeTab === "calendar"} icon={<Calendar className="w-4 h-4" />} onClick={() => setActiveTab("calendar")} />
@@ -292,7 +348,7 @@ export default function App() {
           <div>
             <h1 className="text-lg font-bold tracking-tight uppercase">
               {activeTab === "dashboard" && "Dashboard Highlights"}
-              {activeTab === "superadmin" && "Executive HQ Controls"}
+              {activeTab === "financials" && "Financial & Auditing Suite"}
               {activeTab === "clients" && "Brand Relations Panel"}
               {activeTab === "employees" && "Creative Specialist Roster"}
               {activeTab === "tasks" && "Operations Production Flow"}

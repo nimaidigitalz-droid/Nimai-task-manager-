@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   Building2, 
   Receipt, 
@@ -55,7 +55,7 @@ export default function SuperAdminSuite({
   onUpdateEmployee 
 }: SuperAdminSuiteProps) {
   // Tabs to navigate inside the Super Admin Headquarters
-  const [activeSubTab, setActiveSubTab] = useState<"billing" | "attendance" | "payroll" | "budgeting" | "clientPayments">("billing");
+  const [activeSubTab, setActiveSubTab] = useState<"billing" | "attendance" | "payroll" | "budgeting" | "clientPayments" | "expenditures">("billing");
 
   // --- STATE FOR EDITING CLIENT PAYMENTS ---
   const [editingClientId, setEditingClientId] = useState<string | null>(null);
@@ -94,6 +94,27 @@ export default function SuperAdminSuite({
     }
   ]);
   const [activeInvoicePreview, setActiveInvoicePreview] = useState<SavedInvoice | null>(null);
+
+  // --- REAL-TIME EXPENDITURES STATE ---
+  const [expenditures, setExpenditures] = useState<{ id: string; description: string; category: string; amount: number; date: string }[]>(() => {
+    const local = localStorage.getItem("nimai_expenditures");
+    return local ? JSON.parse(local) : [
+      { id: "exp-1", description: "Gemini Pro API production keys billing", category: "AI & Server Keys", amount: 16500, date: "2026-06-20" },
+      { id: "exp-2", description: "Office Space Lease - World Trade Park Jaipur", category: "Rent & Space", amount: 45000, date: "2026-06-01" },
+      { id: "exp-3", description: "Adobe Creative Cloud Corporate Suite Licenses", category: "Software Licenses", amount: 28400, date: "2026-06-10" },
+      { id: "exp-4", description: "High-Speed Fiber Commercial Broadband Wifi", category: "Utility Bills", amount: 7200, date: "2026-06-05" },
+      { id: "exp-5", description: "Premium Cinematic Sony FX3 Camera Rental", category: "Hardware/Equip Rental", amount: 14500, date: "2026-06-18" },
+    ];
+  });
+
+  const [newExpDesc, setNewExpDesc] = useState("");
+  const [newExpCategory, setNewExpCategory] = useState("Software Licenses");
+  const [newExpAmount, setNewExpAmount] = useState<string>("");
+  const [newExpDate, setNewExpDate] = useState(new Date().toISOString().split("T")[0]);
+
+  useEffect(() => {
+    localStorage.setItem("nimai_expenditures", JSON.stringify(expenditures));
+  }, [expenditures]);
 
   // --- STATE FOR STAFF ATTENDANCE ---
   // Seed local staff attendance for physical/virtual check-ins
@@ -281,7 +302,8 @@ export default function SuperAdminSuite({
   });
 
   const totalPayrollOverhead = calculatedPayrollList.reduce((acc, p) => acc + p.netPayable, 0);
-  const totalOperatingCosts = totalPayrollOverhead + toolsBudget + officeDepreciation + miscOverheads;
+  const totalExpendituresLogged = expenditures.reduce((acc, e) => acc + e.amount, 0);
+  const totalOperatingCosts = totalPayrollOverhead + totalExpendituresLogged + toolsBudget + officeDepreciation + miscOverheads;
   const netCorporateProfit = totalClientRevenue - totalOperatingCosts;
   const grossProfitMarginPercentage = totalClientRevenue > 0 ? Math.round((netCorporateProfit / totalClientRevenue) * 100) : 0;
 
@@ -297,12 +319,18 @@ export default function SuperAdminSuite({
           <p className="text-xs text-slate-400">Manage client payments, staff attendance check-ins, custom salary disbursements, budgets and generate bills.</p>
         </div>
 
-        <div className="flex bg-white/5 border border-white/10 p-1 rounded-xl">
+        <div className="flex flex-wrap gap-1 bg-white/5 border border-white/10 p-1 rounded-xl">
           <button
             onClick={() => setActiveSubTab("billing")}
             className={`px-4 py-2 text-xs font-bold rounded-lg cursor-pointer transition-all ${activeSubTab === "billing" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"}`}
           >
             Invoice Generator
+          </button>
+          <button
+            onClick={() => setActiveSubTab("expenditures")}
+            className={`px-4 py-2 text-xs font-bold rounded-lg cursor-pointer transition-all ${activeSubTab === "expenditures" ? "bg-cyan-500 text-slate-950" : "text-slate-300 hover:text-white"}`}
+          >
+            Track Expenditures
           </button>
           <button
             onClick={() => setActiveSubTab("clientPayments")}
@@ -353,11 +381,11 @@ export default function SuperAdminSuite({
 
         <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
           <div className="flex justify-between text-[10px] text-slate-400 uppercase font-black">
-            <span>Staff Attendance Rate</span>
-            <Clock className="w-4 h-4 text-cyan-400" />
+            <span>Real-Time Expenditures</span>
+            <Coins className="w-4 h-4 text-rose-400" />
           </div>
-          <p className="text-xl font-extrabold text-slate-100 mt-2">{presentRate}% present</p>
-          <span className="text-[9px] text-slate-400 block mt-1">{presentTodayCount} of {activeStaffCount} active specialists logged today</span>
+          <p className="text-xl font-extrabold text-slate-100 mt-2">{formatINR(totalExpendituresLogged)}</p>
+          <span className="text-[9px] text-slate-400 block mt-1">{expenditures.length} active overhead payments logged</span>
         </div>
 
         <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
@@ -616,6 +644,212 @@ export default function SuperAdminSuite({
                   <p className="text-slate-400 text-xs">Generate an invoice on the left or select a saved bill to preview the printable ledger.</p>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* REAL-TIME EXPENDITURES TRACKER SUBTAB */}
+      {activeSubTab === "expenditures" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* LOG NEW EXPENDITURE FORM (5 cols) */}
+            <div className="lg:col-span-5 bg-white/5 rounded-2xl border border-white/10 p-6 space-y-4">
+              <h3 className="font-bold text-sm text-cyan-400 uppercase tracking-wider flex items-center gap-1.5 border-b border-white/5 pb-2">
+                <Coins className="w-4 h-4" /> Log Company Expenditure
+              </h3>
+              <p className="text-xs text-slate-400">
+                Register operational, software, and physical studio overheads. These flow into your real-time surplus charts instantly.
+              </p>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newExpDesc || !newExpAmount) {
+                    alert("Please fill out description and amount details.");
+                    return;
+                  }
+                  const amountNum = parseFloat(newExpAmount) || 0;
+                  if (amountNum <= 0) {
+                    alert("Amount must be greater than zero.");
+                    return;
+                  }
+
+                  const newExp = {
+                    id: `exp-${Date.now()}`,
+                    description: newExpDesc,
+                    category: newExpCategory,
+                    amount: amountNum,
+                    date: newExpDate
+                  };
+
+                  setExpenditures([newExp, ...expenditures]);
+                  setNewExpDesc("");
+                  setNewExpAmount("");
+                  alert(`Expenditure of ₹${amountNum.toLocaleString("en-IN")} for "${newExpDesc}" registered successfully!`);
+                }}
+                className="space-y-4"
+              >
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-300 font-bold uppercase block">Expenditure Description</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Premium cinematic lenses rental"
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                    value={newExpDesc}
+                    onChange={(e) => setNewExpDesc(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-slate-300 font-bold uppercase block">Category</label>
+                    <select
+                      className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                      value={newExpCategory}
+                      onChange={(e) => setNewExpCategory(e.target.value)}
+                    >
+                      <option value="AI & Server Keys">AI & Server Keys</option>
+                      <option value="Rent & Space">Rent & Space</option>
+                      <option value="Software Licenses">Software Licenses</option>
+                      <option value="Utility Bills">Utility Bills</option>
+                      <option value="Hardware/Equip Rental">Hardware/Equip Rental</option>
+                      <option value="Client Meets & Travel">Client Meets & Travel</option>
+                      <option value="Freelance/Voice Talent">Freelance/Voice Talent</option>
+                      <option value="Marketing & Promotions">Marketing & Promotions</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-slate-300 font-bold uppercase block">Amount (₹ Rupees)</label>
+                    <input
+                      type="number"
+                      required
+                      placeholder="e.g. 15000"
+                      className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-slate-100 placeholder:text-slate-500 font-mono focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                      value={newExpAmount}
+                      onChange={(e) => setNewExpAmount(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-300 font-bold uppercase block">Transaction Date</label>
+                  <input
+                    type="date"
+                    required
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                    value={newExpDate}
+                    onChange={(e) => setNewExpDate(e.target.value)}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold rounded-xl text-xs uppercase cursor-pointer transition-all flex items-center justify-center gap-1.5 shadow-[0_0_15px_rgba(244,63,94,0.3)]"
+                >
+                  <Plus className="w-4 h-4" /> Register Expense
+                </button>
+              </form>
+
+              {/* OVERHEAD BY CATEGORY ANALYTICAL SUMMARY */}
+              <div className="pt-4 border-t border-white/10 space-y-3">
+                <span className="text-[9px] text-slate-400 uppercase font-black tracking-wider block">Category Breakdown Heatmap</span>
+                <div className="space-y-2">
+                  {Array.from(new Set(expenditures.map(e => e.category))).map(cat => {
+                    const totalForCat = expenditures.filter(e => e.category === cat).reduce((sum, e) => sum + e.amount, 0);
+                    const pctOfExp = totalExpendituresLogged > 0 ? Math.round((totalForCat / totalExpendituresLogged) * 100) : 0;
+                    return (
+                      <div key={cat} className="space-y-1 text-xs">
+                        <div className="flex justify-between text-slate-300 text-[11px]">
+                          <span>{cat}</span>
+                          <span className="font-mono text-slate-400 font-bold">{formatINR(totalForCat)} ({pctOfExp}%)</span>
+                        </div>
+                        <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
+                          <div 
+                            className="bg-rose-400 h-full rounded-full" 
+                            style={{ width: `${pctOfExp}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* REAL-TIME LEDGER LOGS (7 cols) */}
+            <div className="lg:col-span-7 bg-white/5 rounded-2xl border border-white/10 p-6 flex flex-col justify-between">
+              <div className="space-y-4">
+                <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                  <div>
+                    <h3 className="font-bold text-sm text-slate-100 uppercase tracking-wider">Company Expenditure Ledger</h3>
+                    <p className="text-[11px] text-slate-400">Total logged expenditures recalculate dynamically on receipt ingestion.</p>
+                  </div>
+                  <span className="text-xs font-mono font-bold bg-rose-500/10 text-rose-400 px-3 py-1 rounded-full border border-rose-500/10">
+                    Total: {formatINR(totalExpendituresLogged)}
+                  </span>
+                </div>
+
+                {expenditures.length === 0 ? (
+                  <div className="p-12 text-center bg-white/5 rounded-2xl border border-white/5">
+                    <p className="text-slate-400 text-xs">No corporate expenditures logged yet. Fill the form on the left to add one.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-hidden border border-white/5 rounded-xl">
+                    <div className="max-h-[360px] overflow-y-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-white/5 text-[10px] uppercase font-black text-slate-400 sticky top-0 z-10">
+                          <tr>
+                            <th className="p-3">Reference/Service</th>
+                            <th className="p-3">Category</th>
+                            <th className="p-3 text-right">Amount</th>
+                            <th className="p-3 text-center">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5 bg-black/20 text-slate-300">
+                          {expenditures.map((exp) => (
+                            <tr key={exp.id} className="hover:bg-white/[0.02] transition-colors">
+                              <td className="p-3">
+                                <div className="font-bold text-slate-200">{exp.description}</div>
+                                <div className="text-[10px] text-slate-400 font-mono mt-0.5">{exp.date}</div>
+                              </td>
+                              <td className="p-3">
+                                <span className="text-[10px] font-bold tracking-tight bg-slate-500/10 text-slate-300 border border-slate-500/20 px-2 py-0.5 rounded-full inline-block">
+                                  {exp.category}
+                                </span>
+                              </td>
+                              <td className="p-3 text-right font-mono font-bold text-rose-400">{formatINR(exp.amount)}</td>
+                              <td className="p-3 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (confirm(`Remove this expenditure record for "${exp.description}"?`)) {
+                                      setExpenditures(expenditures.filter(e => e.id !== exp.id));
+                                    }
+                                  }}
+                                  className="p-1 text-slate-400 hover:text-rose-400 rounded transition-all cursor-pointer"
+                                  title="Delete record"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-rose-955/20 p-4 rounded-xl border border-rose-500/10 text-[10px] text-slate-400 leading-relaxed mt-4 flex items-center gap-3">
+                <span className="text-xl">⚠️</span>
+                <span>
+                  <b>Audit Note:</b> Expenditures logged here immediately impacts the agency's net profit margin and dynamic corporate ledger reports seen on the principal dashboard. Ensure appropriate GST invoices are uploaded in office filing records.
+                </span>
+              </div>
             </div>
           </div>
         </div>

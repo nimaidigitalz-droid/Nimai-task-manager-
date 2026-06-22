@@ -19,7 +19,7 @@ export default function ClientCRM({ clients, tasks, customSettings, onAddClient,
   // Form State
   const [clientName, setClientName] = useState("");
   const [brandName, setBrandName] = useState("");
-  const [industry, setIndustry] = useState(customSettings.clientIndustries[0] || "Luxury Jewelry");
+  const [industry, setIndustry] = useState((customSettings?.clientIndustries && customSettings.clientIndustries[0]) || "Luxury Jewelry");
   const [contactPerson, setContactPerson] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
@@ -260,7 +260,7 @@ export default function ClientCRM({ clients, tasks, customSettings, onAddClient,
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
                 >
-                  {customSettings.clientIndustries.map((ind, i) => (
+                  {(customSettings?.clientIndustries || []).map((ind, i) => (
                     <option key={i} value={ind}>{ind}</option>
                   ))}
                 </select>

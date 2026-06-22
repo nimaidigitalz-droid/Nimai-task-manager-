@@ -3,8 +3,199 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
+import fs from "fs";
 
 dotenv.config();
+
+const DB_FILE = path.join(process.cwd(), "db.json");
+
+// Default initial state matching empty template request with administrative staff
+const INITIAL_DB = {
+  clients: [],
+  employees: [
+    {
+      id: "e-admin-1",
+      name: "Rahul Admin",
+      role: "Founder/Admin",
+      department: "Executive Management",
+      phone: "+91 99990 88880",
+      email: "nimaidigitalz@gmail.com",
+      skillSet: ["Agency Strategy", "Creative Management"],
+      workCapacityPerDay: 10,
+      joiningDate: "2026-01-01",
+      salary: "₹5,00,000/mo",
+      activeStatus: "Active"
+    },
+    {
+      id: "e-admin-2",
+      name: "Rahul Sharma",
+      role: "Founder/Admin",
+      department: "Executive Management",
+      phone: "+91 99990 88881",
+      email: "rahul@nimaidigitalz.com",
+      skillSet: ["Agency Strategy", "Creative Management"],
+      workCapacityPerDay: 10,
+      joiningDate: "2026-01-01",
+      salary: "₹5,00,000/mo",
+      activeStatus: "Active"
+    },
+    {
+      id: "e-admin-3",
+      name: "KP Admin",
+      role: "Founder/Admin",
+      department: "Executive Management",
+      phone: "+91 99990 88882",
+      email: "kp7450643@gmail.com",
+      skillSet: ["Agency Strategy", "Creative Management"],
+      workCapacityPerDay: 10,
+      joiningDate: "2026-01-01",
+      salary: "₹5,00,000/mo",
+      activeStatus: "Active"
+    },
+    {
+      id: "e-admin-4",
+      name: "Nimai Corporate",
+      role: "Founder/Admin",
+      department: "Executive Management",
+      phone: "+91 99990 88883",
+      email: "admin@nimaidigitalz.com",
+      skillSet: ["Agency Strategy", "Creative Management"],
+      workCapacityPerDay: 10,
+      joiningDate: "2026-01-01",
+      salary: "₹5,00,000/mo",
+      activeStatus: "Active"
+    }
+  ],
+  tasks: [],
+  shoots: [],
+  contentCalendar: [],
+  customSettings: {
+    agencyName: "Nimai Digitalz",
+    primaryColor: "#22d3ee",
+    brandingNotes: "Premium high-contrast creative agency.",
+    invoicePrefix: "NIMAI-INV",
+    taxRatePercentage: 18,
+    taskCategories: [
+      "Static Post",
+      "Carousel",
+      "Reel Script",
+      "Reel Editing",
+      "Shoot Planning",
+      "Caption",
+      "Ads Campaign",
+      "Website Work",
+      "Client Report",
+      "Strategy",
+      "Story",
+      "Branding"
+    ],
+    serviceTypes: [
+      "Social Media Management",
+      "Reel Shoots",
+      "Video Editing",
+      "Branding & Logo Design",
+      "Ads Management",
+      "Content Writing",
+      "Web Development",
+      "YouTube Optimization"
+    ],
+    employeeRoles: [
+      "Graphic Designer",
+      "Video Editor",
+      "Content Writer",
+      "Social Media Manager",
+      "Ads Manager",
+      "Website Developer",
+      "Photographer",
+      "Account Manager",
+      "Founder/Admin"
+    ],
+    workflowStages: [
+      "Not Started",
+      "In Progress",
+      "Internal Review",
+      "Client Review",
+      "Changes Required",
+      "Approved",
+      "Scheduled",
+      "Posted",
+      "Completed"
+    ],
+    priorityLevels: ["Low", "Medium", "High", "Urgent"],
+    approvalSteps: ["Draft", "Internal Approved", "Client Approved", "Ready & Scheduled"],
+    clientIndustries: [
+      "Luxury Jewelry",
+      "Electric Brand",
+      "Invisible Grill",
+      "D2C Brand",
+      "Technology Services",
+      "Apparel & Fashion",
+      "Premium Hospitality"
+    ],
+    taskTemplates: [
+      {
+        name: "Standard Creative Workflow",
+        steps: [
+          "Requirement Brief Analysis",
+          "Ideation & Mood Board Formulation",
+          "Visual Graphics Draft",
+          "Copy/Caption Alignment",
+          "Founder Internal Review",
+          "Client Direct CRM Approval"
+        ]
+      }
+    ],
+    shootChecklists: [
+      "Verify camera sensors, SD Cards & lighting kit",
+      "Pick up jewellery / brand sample inventory",
+      "Coordinate active location set guidelines"
+    ],
+    reportTemplates: ["Strategic Growth Assessment", "Ad Campaign Outlay and Leads Audit"]
+  },
+  expenditures: []
+};
+
+function readDb() {
+  try {
+    if (!fs.existsSync(DB_FILE)) {
+      fs.writeFileSync(DB_FILE, JSON.stringify(INITIAL_DB, null, 2), "utf-8");
+      return INITIAL_DB;
+    }
+    const raw = fs.readFileSync(DB_FILE, "utf-8");
+    const parsed = JSON.parse(raw);
+    
+    // Auto-heal missing fields in customSettings
+    parsed.customSettings = {
+      ...INITIAL_DB.customSettings,
+      ...(parsed.customSettings || {})
+    };
+    
+    // Ensure nested fields are kept if they didn't exist in saved DB
+    const keysToCheck = [
+      "taskCategories", "serviceTypes", "employeeRoles", "workflowStages",
+      "priorityLevels", "approvalSteps", "clientIndustries", "taskTemplates",
+      "shootChecklists", "reportTemplates"
+    ];
+    for (const key of keysToCheck) {
+      if (!parsed.customSettings[key]) {
+        parsed.customSettings[key] = (INITIAL_DB.customSettings as any)[key];
+      }
+    }
+
+    return parsed;
+  } catch (err) {
+    console.error("Error reading database file, using fallback.", err);
+    return INITIAL_DB;
+  }
+}
+
+function writeDb(data: any) {
+  try {
+    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf-8");
+  } catch (err) {
+    console.error("Error writing to database file", err);
+  }
+}
 
 let aiClient: GoogleGenAI | null = null;
 
@@ -34,6 +225,28 @@ app.use(express.json());
 // API health endpoint
 app.get("/api/health", (req, res) => {
   res.json({ status: "healthy", timestamp: new Date().toISOString() });
+});
+
+// GET database
+app.get("/api/db", (req, res) => {
+  const db = readDb();
+  res.json(db);
+});
+
+// POST update database fields
+app.post("/api/db", (req, res) => {
+  try {
+    const freshData = req.body;
+    const currentDb = readDb();
+    const updatedDb = {
+      ...currentDb,
+      ...freshData
+    };
+    writeDb(updatedDb);
+    res.json({ success: true, message: "Database saved in real-time." });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message || "Failed to sync" });
+  }
 });
 
 // 1. Ask Nimai AI Core System Builder
