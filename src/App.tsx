@@ -43,6 +43,7 @@ export default function App() {
 
   // Persistent States
   const hasLoadedFromServer = useRef(false);
+  const isInitialLoading = useRef(true);
 
   const [clients, setClients] = useState<Client[]>(() => {
     const local = localStorage.getItem("nimai_clients");
@@ -100,6 +101,10 @@ export default function App() {
         console.error("Failed to load real-time database from server:", err);
       } finally {
         setIsLoaded(true);
+        // Clear initial loading after a short delay to allow React state updates to render and settle
+        setTimeout(() => {
+          isInitialLoading.current = false;
+        }, 1200);
       }
     }
     loadDatabase();
@@ -138,36 +143,30 @@ export default function App() {
     }
   }, [employees, currentUser, isLoaded]);
 
-  // Sync back to local storage and backend
+  // Single elegant transaction-style synchronized effect to write to localStorage and sync back to the server
   useEffect(() => {
     localStorage.setItem("nimai_clients", JSON.stringify(clients));
-    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ clients });
-  }, [clients, isLoaded]);
-
-  useEffect(() => {
     localStorage.setItem("nimai_employees", JSON.stringify(employees));
-    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ employees });
-  }, [employees, isLoaded]);
-
-  useEffect(() => {
     localStorage.setItem("nimai_tasks", JSON.stringify(tasks));
-    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ tasks });
-  }, [tasks, isLoaded]);
-
-  useEffect(() => {
     localStorage.setItem("nimai_shoots", JSON.stringify(shoots));
-    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ shoots });
-  }, [shoots, isLoaded]);
-
-  useEffect(() => {
     localStorage.setItem("nimai_content_calendar", JSON.stringify(contentCalendar));
-    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ contentCalendar });
-  }, [contentCalendar, isLoaded]);
-
-  useEffect(() => {
     localStorage.setItem("nimai_custom_settings", JSON.stringify(customSettings));
-    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ customSettings });
-  }, [customSettings, isLoaded]);
+
+    // Only sync to server if we loaded first AND we are past the initial load settle window
+    if (isLoaded && hasLoadedFromServer.current && !isInitialLoading.current) {
+      const delayDebounceFn = setTimeout(() => {
+        syncWithServer({
+          clients,
+          employees,
+          tasks,
+          shoots,
+          contentCalendar,
+          customSettings
+        });
+      }, 1000);
+      return () => clearTimeout(delayDebounceFn);
+    }
+  }, [clients, employees, tasks, shoots, contentCalendar, customSettings, isLoaded]);
 
   // CRUD handlers
   const handleAddClient = (nc: Client) => setClients([...clients, nc]);

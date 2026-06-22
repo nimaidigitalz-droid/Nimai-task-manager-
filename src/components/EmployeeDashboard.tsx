@@ -1747,6 +1747,408 @@ export default function EmployeeDashboard({
             </div>
           )}
 
+          {/* TAB 3.8: BRAND GUIDELINES & DNA CAST */}
+          {activeTab === "brands" && (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="p-6 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <Layers className="w-5 h-5 text-cyan-400" /> Agency Brand Guidelines & Style Directories
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Equip your creative and social content with pristine brand typography, swatches, content pillars, and styling notes.
+                  </p>
+                </div>
+                <div className="px-3.5 py-1.5 bg-cyan-500/10 border border-cyan-500/25 rounded-xl text-[10px] uppercase font-black tracking-widest text-[#22d3ee]">
+                  Editor Permissions Active
+                </div>
+              </div>
+
+              {/* No clients fallback */}
+              {clients.length === 0 ? (
+                <div className="p-12 text-center bg-white/5 border border-white/10 rounded-2xl space-y-2">
+                  <Layers className="w-10 h-10 text-slate-500 mx-auto" />
+                  <p className="text-slate-300 font-bold text-sm">No client brands registered</p>
+                  <p className="text-slate-400 text-xs">Access is secure. Reach out to founder to configure database directories.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                  
+                  {/* Left Column: Brand list selection with search filter */}
+                  <div className="lg:col-span-1 space-y-4">
+                    <div className="p-4 bg-slate-950/65 rounded-2xl border border-white/10 space-y-3">
+                      <span className="text-[10px] uppercase font-black tracking-widest text-slate-400 block px-1">Search Clients Directory</span>
+                      <input
+                        type="text"
+                        className="w-full bg-slate-900/60 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400 font-medium"
+                        placeholder="Filter by brand name or industry..."
+                        value={brandsSearchQuery}
+                        onChange={(e) => setBrandsSearchQuery(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+                      {clients
+                        .filter(c => 
+                          (c.brandName || "").toLowerCase().includes(brandsSearchQuery.toLowerCase()) || 
+                          (c.industry || "").toLowerCase().includes(brandsSearchQuery.toLowerCase())
+                        )
+                        .map(c => (
+                          <div
+                            key={c.id}
+                            onClick={() => {
+                              setSelectedBrandGuidelineId(c.id);
+                              setIsEditingBrandGuideline(false);
+                            }}
+                            className={`p-4 rounded-2xl border transition-all cursor-pointer text-left space-y-2 ${
+                              selectedBrandGuidelineId === c.id
+                                ? "bg-cyan-500/10 border-cyan-400/50 shadow-[0_0_15px_rgba(34,211,238,0.06)]"
+                                : "bg-white/5 border-white/5 hover:bg-white/10"
+                            }`}
+                          >
+                            <div className="flex justify-between items-start gap-2">
+                              <h4 className="font-extrabold text-xs text-slate-100">{c.brandName}</h4>
+                              <span className="text-[9px] px-2 py-0.5 rounded uppercase font-black tracking-wider bg-slate-900 border border-white/10 text-slate-300">
+                                {c.industry}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-400 line-clamp-1">{c.clientName}</p>
+                            
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {c.servicesSelected?.slice(0, 2).map((srv, i) => (
+                                <span key={i} className="text-[8px] bg-white/5 border border-white/5 px-1.5 py-0.5 rounded text-slate-400">
+                                  {srv}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+
+                  {/* Right Column: Detailed Brand DNA Card & Form Editor */}
+                  <div className="lg:col-span-2">
+                    {activeBrandGuideline && (
+                      <div className="p-6 bg-white/5 border border-white/10 rounded-3xl space-y-6">
+                        
+                        {/* Header metadata row */}
+                        <div className="flex justify-between items-center flex-wrap gap-4 border-b border-white/10 pb-4">
+                          <div>
+                            <span className="text-[9px] font-black uppercase text-cyan-400 tracking-wider">SECURE BRAND HANDBOOK</span>
+                            <h3 className="text-xl font-black text-slate-100 mt-1">{activeBrandGuideline.brandName}</h3>
+                            <p className="text-xs text-slate-400 font-medium">Registrar Corporate: {activeBrandGuideline.clientName} • {activeBrandGuideline.industry}</p>
+                          </div>
+                          
+                          {!isEditingBrandGuideline && (
+                            <button
+                              onClick={() => handleEditBrandGuidelineInit(activeBrandGuideline)}
+                              className="px-4 py-2 bg-cyan-500 text-slate-950 hover:bg-cyan-400 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer shadow-[0_4px_10px_rgba(34,211,238,0.25)] border-0"
+                            >
+                              <FilePenLine className="w-3.5 h-3.5 shrink-0" /> Edit Guidelines
+                            </button>
+                          )}
+                        </div>
+
+                        {/* VIEW MODE */}
+                        {!isEditingBrandGuideline ? (
+                          <div className="space-y-6">
+                            {/* Visual palette & typography showcase */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              
+                              {/* Typography swatch */}
+                              <div className="p-4 bg-slate-950/65 rounded-2xl border border-white/5 space-y-3">
+                                <span className="text-[9px] uppercase font-bold text-slate-400 tracking-widest block font-mono">Brand Typography Pairing</span>
+                                <div className="space-y-1.5 p-3.5 bg-white/2 rounded-xl border border-white/5">
+                                  <span className="text-[10px] text-slate-400 block font-sans">Fonts Selected:</span>
+                                  <p className="text-sm font-extrabold text-slate-100 italic">
+                                    "{activeBrandGuideline.brandFonts || "Inter, Space Grotesk"}"
+                                  </p>
+                                  <div className="mt-2 text-xs text-slate-500 font-medium">
+                                    Primary body, titles, and creative captions.
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Colors swatch live preview */}
+                              <div className="p-4 bg-slate-950/65 rounded-2xl border border-white/5 space-y-3">
+                                <span className="text-[9px] uppercase font-bold text-slate-400 tracking-widest block font-mono">Identified Swatch Palette</span>
+                                <div className="flex flex-wrap gap-2.5 items-center p-2.5 bg-white/2 rounded-xl">
+                                  {activeBrandGuideline.brandColors && activeBrandGuideline.brandColors.length > 0 ? (
+                                    activeBrandGuideline.brandColors.map((color, idx) => {
+                                      const cleanColor = color.trim();
+                                      const isValidHex = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(cleanColor);
+                                      return (
+                                        <div key={idx} className="flex flex-col items-center gap-1.5 group cursor-help">
+                                          <div
+                                            className="w-10 h-10 rounded-full border border-white/20 transition-transform group-hover:scale-110 duration-200"
+                                            style={{ backgroundColor: isValidHex ? cleanColor : "#1e293b" }}
+                                            title={`Color swatch hex code: ${cleanColor}`}
+                                          />
+                                          <span className="text-[9px] font-mono text-slate-400 tracking-tighter uppercase font-semibold">
+                                            {cleanColor}
+                                          </span>
+                                        </div>
+                                      );
+                                    })
+                                  ) : (
+                                    <span className="text-xs text-slate-500 italic p-3 font-medium">No custom swatch HEX palette uploaded.</span>
+                                  )}
+                                </div>
+                              </div>
+
+                            </div>
+
+                            {/* Creative Style Notes block */}
+                            <div className="p-5 bg-white/2 border border-white/5 rounded-2xl space-y-2.5">
+                              <span className="text-[9px] font-bold tracking-widest text-[#a78bfa] uppercase font-mono block">Content style tone & visual messaging guidelines</span>
+                              <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line bg-slate-950/40 p-4 rounded-xl border border-white/5">
+                                {activeBrandGuideline.contentStyleNotes || "No styling guidelines uploaded yet. Request onboarding briefing notes."}
+                              </p>
+                            </div>
+
+                            {/* Core deliveries stats & notes */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="p-4 bg-slate-950/65 rounded-2xl border border-white/5 space-y-2 text-xs">
+                                <span className="text-[9px] uppercase font-bold text-slate-400 font-mono tracking-widest">Deliverables SLA</span>
+                                <p className="text-sm font-extrabold text-cyan-400">{activeBrandGuideline.monthlyDeliverables || 15} deliverables / month</p>
+                                <div className="flex flex-wrap gap-1.5 mt-2">
+                                  {activeBrandGuideline.servicesSelected?.map((srv, i) => (
+                                    <span key={i} className="text-[9px] bg-white/5 px-2 py-0.5 rounded-md text-slate-300 font-medium">
+                                      {srv}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="p-4 bg-slate-950/65 rounded-2xl border border-white/5 space-y-1.5 text-xs">
+                                <span className="text-[9px] uppercase font-bold text-slate-400 font-mono tracking-widest">Internal Creative Notes</span>
+                                <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line italic">
+                                  "{activeBrandGuideline.notes || "No general internal creative notes cataloged."}"
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Public Brand directories handles */}
+                            <div className="p-4 bg-slate-950/65 rounded-2xl border border-white/5 space-y-3">
+                              <span className="text-[9px] uppercase font-bold text-slate-400 font-mono tracking-widest block font-sans">Official Contact Points & Social Anchors</span>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                <div className="space-y-1 bg-white/2 p-2.5 rounded-lg">
+                                  <span className="text-[9px] text-slate-500 uppercase font-bold block">Contact Coordinator</span>
+                                  <p className="font-extrabold text-slate-200">{activeBrandGuideline.contactPerson || "Primary Coordinator"}</p>
+                                  <p className="text-[10px] text-slate-400">{activeBrandGuideline.email} • {activeBrandGuideline.phoneNumber}</p>
+                                </div>
+                                <div className="space-y-1 bg-white/2 p-2.5 rounded-lg">
+                                  <span className="text-[9px] text-slate-500 uppercase font-bold block">Digital Anchors</span>
+                                  <p className="font-bold text-sky-400 truncate">🌐 {activeBrandGuideline.website || "No official website"}</p>
+                                  <p className="font-bold text-[#f43f5e] truncate">📸 @{activeBrandGuideline.instagramHandle || "no_handle"}</p>
+                                </div>
+                              </div>
+                            </div>
+
+                          </div>
+                        ) : (
+                          
+                          /* EDIT FORM MODE */
+                          <div className="space-y-4 text-left">
+                            <span className="text-[10px] uppercase font-bold text-cyan-400 font-mono tracking-widest block border-b border-cyan-400/20 pb-2">Modify Brand DNA Specifications</span>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase">Client/Company Name</label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgClientName}
+                                  onChange={(e) => setBgClientName(e.target.value)}
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase">Public Brand Identifier</label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgBrandName}
+                                  onChange={(e) => setBgBrandName(e.target.value)}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase">Client/Brand Industry</label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgIndustry}
+                                  onChange={(e) => setBgIndustry(e.target.value)}
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase">Monthly Deliverables Count</label>
+                                <input
+                                  type="number"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgDeliverables}
+                                  onChange={(e) => setBgDeliverables(Number(e.target.value))}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase">Contact Representative</label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgContactPerson}
+                                  onChange={(e) => setBgContactPerson(e.target.value)}
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase">Representative Email</label>
+                                <input
+                                  type="email"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgEmail}
+                                  onChange={(e) => setBgEmail(e.target.value)}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase">Representative Phone</label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgPhoneNumber}
+                                  onChange={(e) => setBgPhoneNumber(e.target.value)}
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase">Official Website URL</label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgWebsite}
+                                  onChange={(e) => setBgWebsite(e.target.value)}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase font-sans">Primary Typography Fonts (comma-separated)</label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgFonts}
+                                  onChange={(e) => setBgFonts(e.target.value)}
+                                  placeholder="e.g. Playfair Display, Inter"
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase font-sans">Color Swatches (comma-separated HEX codes)</label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgColorsCsv}
+                                  onChange={(e) => setBgColorsCsv(e.target.value)}
+                                  placeholder="e.g. #D4AF37, #FFFFFF, #121212"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold uppercase">Instagram Handle (without @ symbol)</label>
+                                <input
+                                  type="text"
+                                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                  value={bgInstagram}
+                                  onChange={(e) => setBgInstagram(e.target.value)}
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-[10px] text-slate-300 font-bold">Services Selection & Channels</label>
+                                <div className="p-3 bg-slate-900 border border-white/10 rounded-xl flex flex-wrap gap-2 text-[10px]">
+                                  {["Social Media Management", "Reel Shoots", "Performance Ads", "Website Design", "Influencer Collaboration", "Brand Strategy"].map((srv) => {
+                                    const hasSrv = bgServices.includes(srv);
+                                    return (
+                                      <button
+                                        type="button"
+                                        key={srv}
+                                        onClick={() => {
+                                          if (hasSrv) {
+                                            setBgServices(bgServices.filter(s => s !== srv));
+                                          } else {
+                                            setBgServices([...bgServices, srv]);
+                                          }
+                                        }}
+                                        className={`px-2 py-1 rounded-md border font-semibold transition-all cursor-pointer ${
+                                          hasSrv
+                                            ? "bg-cyan-500/10 border-cyan-400 text-cyan-300 font-black"
+                                            : "bg-transparent border-white/10 text-slate-400 hover:text-slate-200"
+                                        }`}
+                                      >
+                                        {srv}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <label className="text-[10px] text-slate-300 font-bold uppercase">Visual Messaging Style Notes & Content Pillars</label>
+                              <textarea
+                                rows={4}
+                                className="w-full bg-slate-900 border border-white/10 rounded-xl p-3 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                value={bgContentNotes}
+                                onChange={(e) => setBgContentNotes(e.target.value)}
+                                placeholder="Describe brand voice, color pairings, image concepts, typography rules..."
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <label className="text-[10px] text-slate-300 font-bold uppercase font-sans">General Production Logs</label>
+                              <textarea
+                                rows={2}
+                                className="w-full bg-slate-900 border border-white/10 rounded-xl p-3 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                                value={bgNotes}
+                                onChange={(e) => setBgNotes(e.target.value)}
+                              />
+                            </div>
+
+                            <div className="flex gap-3 justify-end pt-4 border-t border-white/10">
+                              <button
+                                type="button"
+                                onClick={() => setIsEditingBrandGuideline(false)}
+                                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
+                              >
+                                Cancel Custom Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleSaveBrandGuideline}
+                                className="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 text-xs font-black uppercase tracking-wider rounded-xl cursor-pointer shadow-[0_4px_10px_rgba(16,185,129,0.3)] border-0"
+                              >
+                                Save Guidelines Changes
+                              </button>
+                            </div>
+
+                          </div>
+                        )}
+
+                      </div>
+                    )}
+                  </div>
+
+                </div>
+              )}
+            </div>
+          )}
+
           {/* TAB 4: ASK AI */}
           {activeTab === "ai" && (
             <div className="space-y-6 animate-fadeIn">

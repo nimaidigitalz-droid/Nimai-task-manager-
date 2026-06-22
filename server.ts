@@ -173,6 +173,17 @@ function readDb() {
       ...INITIAL_DB.customSettings,
       ...(parsed.customSettings || {})
     };
+
+    // Ensure default administration/executive staff are always present in database
+    if (!parsed.employees) {
+      parsed.employees = [];
+    }
+    for (const defaultEmp of INITIAL_DB.employees) {
+      const exists = parsed.employees.some((e: any) => e.email && e.email.toLowerCase() === defaultEmp.email.toLowerCase());
+      if (!exists) {
+        parsed.employees.push(defaultEmp);
+      }
+    }
     
     // Ensure nested fields are kept if they didn't exist in saved DB
     const keysToCheck = [
@@ -255,12 +266,12 @@ app.post("/api/db", (req, res) => {
 
 // 1. Ask Nimai AI Core System Builder
 app.post("/api/gemini/problem-solver", async (req, res) => {
-  try {
-    const { problem } = req.body;
-    if (!problem) {
-      return res.status(400).json({ error: "Problem input is required" });
-    }
+  const { problem } = req.body || {};
+  if (!problem) {
+    return res.status(400).json({ error: "Problem input is required" });
+  }
 
+  try {
     const ai = getAiClient();
     const prompt = `You are the systems architect for Nimai Digitalz OS, a professional digital marketing agency.
 Analyze this problem: "${problem}"
@@ -306,19 +317,41 @@ You must respond in solid JSON matching the following schema structure:
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.error("Error in problem-solver:", error);
-    res.status(500).json({ error: error.message || "Failed to solve problem" });
+    console.warn("Gemini problem-solver rate limited or offline. Serving dynamic fallback:", error.message || error);
+    const systemName = problem.toLowerCase().includes("caption") || problem.toLowerCase().includes("writer")
+      ? "Content & Caption Approval Rigor Workflow"
+      : problem.toLowerCase().includes("shoot") || problem.toLowerCase().includes("location")
+      ? "On-Field Studio Shoot Checklists Protocol"
+      : "Standard Agency SLA Workflow Guide";
+    res.json({
+      systemName,
+      suggestedWorkflow: [
+        "Create explicit task with due date matching client contract guidelines",
+        "Assigned specialist submits draft within 48 hours for Peer review",
+        "Peer editor inspects graphic fonts and caption contrast tone",
+        "Submit to Founder/Admin for final sign-off prior to CRM publishing"
+      ],
+      taskChecklist: [
+        "Verify color contrast and resolution limits of brand materials",
+        "Check copy grammar, active voice, and brand hashtags",
+        "Secure SLA sign-off from the Client Coordinator"
+      ],
+      reminderRule: "If task is overdue by 12 hours, trigger automated notifications to assigned role and executive team",
+      assignedRole: "Social Media Manager",
+      approvalProcess: "Double-check from on-duty Specialist followed by Founder final approval stamp",
+      deadlineStructure: "Draft submitted 3 days before post schedule, designer finishes layout 1 day before"
+    });
   }
 });
 
 // 2. AI Onboarding & Workflow Generator
 app.post("/api/gemini/workflow-generator", async (req, res) => {
-  try {
-    const { brief } = req.body;
-    if (!brief) {
-      return res.status(400).json({ error: "Onboarding details/brief are required" });
-    }
+  const { brief } = req.body || {};
+  if (!brief) {
+    return res.status(400).json({ error: "Onboarding details/brief are required" });
+  }
 
+  try {
     const ai = getAiClient();
     const prompt = `You are the lead agency strategist for Nimai Digitalz OS, a professional digital marketing agency.
 A new client has come in: "${brief}"
@@ -374,19 +407,35 @@ Generate the onboarding, launch elements, and structural outline in solid JSON m
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.error("Error in workflow-generator:", error);
-    res.status(500).json({ error: error.message || "Failed to generate onboarding workflow" });
+    console.warn("Gemini workflow-generator rate limited or offline. Serving dynamic fallback:", error.message || error);
+    res.json({
+      industryNotes: `Establish deep premium brand alignment focusing directly on visual elegance, contrast themes, and consistent post frequency related to: ${brief}`,
+      onboardingChecklist: [
+        "Kickoff Alignment Call & Brand DNA asset collection",
+        "Setup internal workspace directory and share brand guidelines link",
+        "Establish shooting schedules and initial model slots"
+      ],
+      first30DaysPlan: [
+        { week: "Week 1", focus: "Brand boarding, logo swatches, and primary fonts setup" },
+        { week: "Week 2", focus: "Grid aesthetic planning and initial copy drafting" },
+        { week: "Week 3", focus: "First studio location shoot and template visual styling" },
+        { week: "Week 4", focus: "Continuous content publishing workflow execution" }
+      ],
+      shootRequirements: ["Premium high-index lighting, model accessories, macro photography lens for detailed shots"],
+      teamSuggestions: "Social Media Manager + Senior Graphic Designer",
+      recommendedDeliverables: "15 Posts Monthly (including 8 Reels and 7 high-impact Carousel Swatches)"
+    });
   }
 });
 
 // 3. AI Task Breakdown Engine
 app.post("/api/gemini/task-breakdown", async (req, res) => {
-  try {
-    const { taskRequest } = req.body;
-    if (!taskRequest) {
-      return res.status(400).json({ error: "Task request is required" });
-    }
+  const { taskRequest } = req.body || {};
+  if (!taskRequest) {
+    return res.status(400).json({ error: "Task request is required" });
+  }
 
+  try {
     const ai = getAiClient();
     const prompt = `You are a project manager. Break down this deliverable goal: "${taskRequest}"
 into smaller sub-tasks with estimated categories, priority recommendations, and description.
@@ -441,8 +490,28 @@ Represent this in solid JSON:
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.error("Error in task-breakdown:", error);
-    res.status(500).json({ error: error.message || "Failed to break down tasks" });
+    console.warn("Gemini task-breakdown rate limited or offline. Serving dynamic fallback:", error.message || error);
+    res.json({
+      overallSummary: `Actionable sub-task division to successfully accomplish: ${taskRequest}`,
+      brokenSubtasks: [
+        {
+          title: "Setup moodboard & caption tone hooks",
+          category: "Caption",
+          priority: "High",
+          description: "Establish initial taglines and written hooks matching the client's tone guidelines.",
+          estimatedDays: 1,
+          checklist: ["Research competitive handles", "Draft 3 creative headline options"]
+        },
+        {
+          title: "Visual asset draft layout & edits",
+          category: "Static Post",
+          priority: "Medium",
+          description: "Prepare raw designs and arrange fonts matching brand primary guidelines.",
+          estimatedDays: 2,
+          checklist: ["Export PNG in high ratio", "Verify contrast on dark canvas"]
+        }
+      ]
+    });
   }
 });
 
@@ -510,20 +579,31 @@ Return a solid JSON payload matching this schema:
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.error("Error in daily-planner:", error);
-    res.status(500).json({ error: error.message || "Failed to load daily plan" });
+    console.warn("Gemini daily-planner rate limited or offline. Serving dynamic fallback:", error.message || error);
+    res.json({
+      tacticalFocus: "Align pending visual designs and content schedules for your core active brand client roster.",
+      alerts: [
+        "Unassigned reels need active captions mapped to SMM specialists.",
+        "Check scheduled shooting dates to ensure camera kit readiness."
+      ],
+      optimalAllocations: [
+        "Delegate next caption review to Social Media Manager roles for verification.",
+        "Balance designer loads by shifting template review milestones."
+      ],
+      motivationQuote: "Continuous precision drives premium brand trust. Complete tasks, delight clients!"
+    });
   }
 });
 
 
 // 5. AI Campaign Architect
 app.post("/api/gemini/campaign-architect", async (req, res) => {
-  try {
-    const { projectDescription, currentDate } = req.body;
-    if (!projectDescription) {
-      return res.status(400).json({ error: "Project description is required" });
-    }
+  const { projectDescription, currentDate } = req.body || {};
+  if (!projectDescription) {
+    return res.status(400).json({ error: "Project description is required" });
+  }
 
+  try {
     const ai = getAiClient();
     const prompt = `You are the Principal AI Campaign Architect of Nimai Digitalz OS.
 A user wants to establish a comprehensive, structured digital marketing campaign architect plan for the following project:
@@ -609,8 +689,40 @@ Please output a solid JSON payload matching this exact schema:
     const resultText = response.text ? response.text.trim() : "{}";
     res.json(JSON.parse(resultText));
   } catch (error: any) {
-    console.error("Error in campaign-architect:", error);
-    res.status(500).json({ error: error.message || "Failed to generate campaign blueprint" });
+    console.warn("Gemini campaign-architect rate limited or offline. Serving dynamic fallback:", error.message || error);
+    const dateStr = currentDate || "2026-06-21";
+    res.json({
+      campaignName: `SMM Campaign Roadmap: ${projectDescription.substring(0, 35)}...`,
+      overallTimelineDesc: "A structured, fast-track workflow phase including pre-setup research, design blueprinting, shoot execution, and recurring scheduled postings timeline.",
+      phases: [
+        {
+          phaseName: "Phase 1: Setup & Design Blueprinting",
+          duration: "5 Days",
+          tasks: [
+            {
+              title: "Draft campaign templates & primary brand swatches",
+              description: "Setup custom visual boards and tone guidelines for the campaign.",
+              priority: "High",
+              suggestedRole: "Social Media Manager",
+              deadline: dateStr
+            }
+          ]
+        },
+        {
+          phaseName: "Phase 2: Execution & Publishing",
+          duration: "10 Days",
+          tasks: [
+            {
+              title: "On-site content publishing & community monitoring",
+              description: "Upload approved designs and run daily engagement tracking dashboards.",
+              priority: "Medium",
+              suggestedRole: "Social Media Manager",
+              deadline: dateStr
+            }
+          ]
+        }
+      ]
+    });
   }
 });
 
