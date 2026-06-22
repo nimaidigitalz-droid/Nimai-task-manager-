@@ -302,116 +302,358 @@ export default function EmployeeDashboard({
     );
   };
 
-  // 2. VIDEO EDITOR VIEW
+  // 2. VIDEO EDITOR VIEW WITH CLIENT VIDEO REVIEWS & DRAFT SECTION
   const VideoEditorWorkspace = () => {
     const [currentTime, setCurrentTime] = useState(1);
     const [transitionEffect, setTransitionEffect] = useState("Whip Matchcut");
     const [frameHookText, setFrameHookText] = useState("Wait till the end...");
 
+    // Simulated Video Reviews Roster for Video Editor
+    const [videoReviews, setVideoReviews] = useState([
+      {
+        id: "vr-1",
+        reviewName: "Cafe Azure Luxury Mocktail Pour Reveal - v1",
+        status: "Needs Revision",
+        clientFeedback: "The foam transition at 4.5 seconds feels too sudden. According to the client, it should be a section for video editor to polish the pacing.",
+        targetPlatform: "Instagram Reels",
+        resolution: "1080x1920",
+        audioTrack: "Deep Minimal Tech Beats (Licensed)",
+        lastModified: "2026-06-21"
+      },
+      {
+        id: "vr-2",
+        reviewName: "Lilavati Heritage Emerald Choker Hook - Final Draft",
+        status: "Approved",
+        clientFeedback: "Absolutely perfect! Gold sheen and micro transition overlays match our Jaipur brand standards flawlessly.",
+        targetPlatform: "YouTube Shorts",
+        resolution: "1080x1920",
+        audioTrack: "Santoor Ambient Fusion",
+        lastModified: "2026-06-20"
+      },
+      {
+        id: "vr-3",
+        reviewName: "Bespoke Realtor Mansion Tour Hero Hook - v2",
+        status: "In Client Review",
+        clientFeedback: "Currently awaiting confirmation from Puneet regarding the drone speed ramp in the opening 3 seconds.",
+        targetPlatform: "Instagram Reels",
+        resolution: "1080x1920",
+        audioTrack: "Chill Ambient Lo-Fi",
+        lastModified: "2026-06-22"
+      }
+    ]);
+
+    const [selectedReviewId, setSelectedReviewId] = useState("vr-1");
+    
+    // Form Edit States for the chosen active review
+    const activeReview = videoReviews.find(r => r.id === selectedReviewId) || videoReviews[0];
+    
+    // Temporary edit fields
+    const [tempReviewName, setTempReviewName] = useState(activeReview?.reviewName || "");
+    const [tempStatus, setTempStatus] = useState(activeReview?.status || "");
+    const [tempPlatform, setTempPlatform] = useState(activeReview?.targetPlatform || "");
+    const [tempFeedback, setTempFeedback] = useState(activeReview?.clientFeedback || "");
+    const [tempAudio, setTempAudio] = useState(activeReview?.audioTrack || "");
+
+    // Sync form when selected review changed
+    React.useEffect(() => {
+      if (activeReview) {
+        setTempReviewName(activeReview.reviewName);
+        setTempStatus(activeReview.status);
+        setTempPlatform(activeReview.targetPlatform);
+        setTempFeedback(activeReview.clientFeedback);
+        setTempAudio(activeReview.audioTrack);
+        setFrameHookText(activeReview.reviewName.split("-")[0] || "Wait till the end...");
+      }
+    }, [selectedReviewId]);
+
+    const handleSaveReviewChanges = (e: React.FormEvent) => {
+      e.preventDefault();
+      setVideoReviews(prev => prev.map(rev => {
+        if (rev.id === selectedReviewId) {
+          return {
+            ...rev,
+            reviewName: tempReviewName,
+            status: tempStatus,
+            targetPlatform: tempPlatform,
+            clientFeedback: tempFeedback,
+            audioTrack: tempAudio,
+            lastModified: new Date().toISOString().split("T")[0]
+          };
+        }
+        return rev;
+      }));
+      alert(`Review parameters for "${tempReviewName}" updated successfully!`);
+    };
+
+    const handleCreateNewReview = () => {
+      const newId = `vr-${Date.now()}`;
+      const newRev = {
+        id: newId,
+        reviewName: "New Cinematic Promo Edit - Draft 1",
+        status: "Needs Revision",
+        clientFeedback: "Enter details & checklist here...",
+        targetPlatform: "Instagram Reels",
+        resolution: "1080x1920",
+        audioTrack: "Licenced Audio Asset",
+        lastModified: new Date().toISOString().split("T")[0]
+      };
+      setVideoReviews(prev => [...prev, newRev]);
+      setSelectedReviewId(newId);
+    };
+
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="p-5 bg-white/5 rounded-2xl border border-white/10 space-y-4">
-            <h4 className="font-bold text-xs text-cyan-400 uppercase tracking-widest flex items-center gap-2">
-              <Video className="w-5 h-5" /> Video Timeline Concept Previewer
-            </h4>
-            <p className="text-[11px] text-slate-400">
-              Drag the timeline to review pacing, overlays, custom motion titles, and configure high-impact reel hooks.
+        {/* TOP STATUS CONTROL HUB */}
+        <div className="p-6 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-2">
+              <Video className="w-5 h-5 animate-pulse" /> Client Video Review Hub
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Select, rename, and edit precise parameters of video drafts presently listed in client review channels.
             </p>
+          </div>
+          <button
+            onClick={handleCreateNewReview}
+            className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-slate-950 font-black text-xs uppercase rounded-lg shadow-lg cursor-pointer transition-all"
+          >
+            + Register Review Project
+          </button>
+        </div>
 
-            <div className="space-y-3">
-              <label className="text-[10px] text-slate-300 font-bold uppercase block">Timeline Playhead: {currentTime}s / 15s</label>
-              <input
-                type="range"
-                min="1"
-                max="15"
-                className="w-full h-1.5 bg-slate-900 rounded-lg cursor-pointer accent-cyan-400"
-                value={currentTime}
-                onChange={(e) => setCurrentTime(Number(e.target.value))}
-              />
-              <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                <span>0s (Intro Hook)</span>
-                <span>7.5s (Transition)</span>
-                <span>15s (Call to Action)</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[10px] text-slate-300 font-bold block">REEL OVERLAY HOOK TEXT</label>
-              <input
-                type="text"
-                className="w-full bg-slate-900 border border-white/10 rounded-xl p-2 text-xs text-slate-100"
-                value={frameHookText}
-                onChange={(e) => setFrameHookText(e.target.value)}
-              />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* CLIENT REVIEWS DIRECTORY PANEL (4cols) */}
+          <div className="lg:col-span-4 bg-white/5 rounded-2xl border border-white/10 p-4 space-y-3 flex flex-col">
+            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block border-b border-white/5 pb-2">
+              ACTIVE VIDEO DRAFTS ({videoReviews.length})
+            </span>
+            <div className="space-y-2 overflow-y-auto max-h-[460px] pr-1 flex-1">
+              {videoReviews.map((rev) => {
+                const isActive = rev.id === selectedReviewId;
+                return (
+                  <div
+                    key={rev.id}
+                    onClick={() => setSelectedReviewId(rev.id)}
+                    className={`p-3.5 rounded-xl border transition-all cursor-pointer text-left ${
+                      isActive
+                        ? "bg-cyan-500/10 border-cyan-400/50 shadow-md"
+                        : "bg-white/5 border-white/5 hover:bg-white/10"
+                    }`}
+                  >
+                    <div className="flex justify-between items-start gap-2">
+                      <span className="text-xs font-bold text-slate-100 line-clamp-2 block leading-snug">
+                        {rev.reviewName}
+                      </span>
+                      <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded flex-shrink-0 ${
+                        rev.status === "Approved" 
+                          ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" 
+                          : rev.status === "In Client Review"
+                          ? "bg-cyan-500/10 text-cyan-400 border border-cyan-400/20"
+                          : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                      }`}>
+                        {rev.status}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center text-[9px] text-slate-450 mt-3 border-t border-white/5 pt-1.5">
+                      <span>{rev.targetPlatform}</span>
+                      <span>Modified: {rev.lastModified}</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* Timeline View Mockup */}
-          <div className="p-5 bg-white/5 rounded-2xl border border-white/10 flex flex-col justify-between">
-            <div className="flex justify-between items-center mb-3">
-              <span className="text-xs font-bold text-slate-100">Live Viewport Simulation</span>
-              <span className="text-[9px] bg-red-400/25 text-red-300 px-2.5 py-0.5 rounded-full uppercase font-black tracking-wide">
-                1080x1920 (9:16)
-              </span>
-            </div>
+          {/* ACTIVE REVIEW EDITOR PANEL (8cols) */}
+          <div className="lg:col-span-8 flex flex-col gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* TIMELINE SIMULATOR UNIT */}
+              <div className="p-5 bg-white/5 rounded-2xl border border-white/10 space-y-4">
+                <h4 className="font-bold text-xs text-cyan-400 uppercase tracking-widest block font-mono">
+                  🎞️ Live Timeline Playback Engine
+                </h4>
+                <p className="text-[11px] text-slate-450">
+                  Scrub the Playhead below to simulate transition pacing, timing constraints, and visual overlays:
+                </p>
 
-            {/* Smartphone preview pane */}
-            <div className="w-[180px] h-[280px] mx-auto bg-slate-950 rounded-2xl border border-white/10 flex flex-col justify-between p-4 relative overflow-hidden shadow-2xl">
-              <div className="flex justify-between text-[8px] text-slate-500">
-                <span>📶 5G</span>
-                <span>🔋 99%</span>
+                <div className="space-y-3 pt-2">
+                  <label className="text-[10px] text-slate-300 font-bold uppercase block font-mono">
+                    Timeline Playhead Position: <span className="text-cyan-400 font-black">{currentTime}s</span> / 15s
+                  </label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="15"
+                    className="w-full h-1.5 bg-slate-900 rounded-lg cursor-pointer accent-cyan-400"
+                    value={currentTime}
+                    onChange={(e) => setCurrentTime(Number(e.target.value))}
+                  />
+                  <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+                    <span>0s (Intro Hook)</span>
+                    <span>7.5s (Transition)</span>
+                    <span>15s (CTA Outro)</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-white/5">
+                  <label className="text-[10px] text-slate-300 font-bold block">
+                    DYNAMIC REEL HOOK OVERLAY TEXT
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl p-2 px-3 text-xs text-slate-100 outline-none focus:ring-1 focus:ring-cyan-500"
+                    value={frameHookText}
+                    onChange={(e) => setFrameHookText(e.target.value)}
+                  />
+                  <span className="text-[9px] text-slate-450 block">Modifying this value updates the simulated phone preview on the fly.</span>
+                </div>
               </div>
 
-              {/* Dynamic simulated overlay hook based on playhead */}
-              <div className="my-auto text-center space-y-4">
-                {currentTime <= 4 && (
-                  <div className="p-2 bg-black/60 backdrop-blur-md rounded border border-white/10 text-[10px] text-center font-bold tracking-tight animate-pulse text-cyan-300">
-                    "{frameHookText}"
+              {/* LIVE VIEW SCREEN MOCKUP */}
+              <div className="p-5 bg-white/5 rounded-2xl border border-white/10 flex flex-col justify-between">
+                <div className="flex justify-between items-center mb-3">
+                  <span className="text-xs font-bold text-slate-300 font-mono">Simulated Smartphone Viewport</span>
+                  <span className="text-[8px] bg-red-400/20 text-red-350 px-2 py-0.5 rounded-full uppercase font-black font-mono">
+                    {activeReview?.resolution || "1080x1920 (9:16)"}
+                  </span>
+                </div>
+
+                {/* Smartphone Preview container */}
+                <div className="w-[170px] h-[250px] mx-auto bg-slate-950 rounded-2xl border border-white/10 flex flex-col justify-between p-3.5 relative overflow-hidden shadow-2xl">
+                  <div className="flex justify-between text-[7px] text-slate-500 font-mono">
+                    <span>📶 NimaiLTE</span>
+                    <span>🔋 99%</span>
                   </div>
-                )}
-                {currentTime > 4 && currentTime <= 9 && (
-                  <div className="text-[10px] uppercase font-black text-emerald-400 text-glow-emerald">
-                    🌊 [{transitionEffect} Active]
+
+                  {/* Dynamic simulated overlay hook based on playhead position */}
+                  <div className="my-auto text-center space-y-4">
+                    {currentTime <= 4 && (
+                      <div className="p-2 py-1.5 bg-black/70 backdrop-blur-md rounded border border-white/10 text-[9px] text-center font-bold tracking-tight animate-pulse text-cyan-300 leading-snug">
+                        "{frameHookText}"
+                      </div>
+                    )}
+                    {currentTime > 4 && currentTime <= 9 && (
+                      <div className="text-[9px] uppercase font-black text-emerald-400 text-glow-emerald leading-snug">
+                        ⚡ [{transitionEffect} Active]
+                      </div>
+                    )}
+                    {currentTime > 9 && (
+                      <div className="p-1 px-2.5 bg-cyan-400 text-slate-950 rounded-full text-[7.5px] font-black inline-block uppercase tracking-wider animate-bounce">
+                        👉 Register Today
+                      </div>
+                    )}
                   </div>
-                )}
-                {currentTime > 9 && (
-                  <div className="p-1 px-3 bg-cyan-400 text-slate-950 rounded-full text-[8px] font-black inline-block uppercase">
-                    👉 Link in Bio!
+
+                  <div className="space-y-1">
+                    <div className="text-[7.5px] text-cyan-400 font-bold truncate">
+                      🎵 {activeReview?.audioTrack || "Deep Minimal Retainer Trim"}
+                    </div>
+                    <div className="w-full bg-white/10 h-1 rounded overflow-hidden">
+                      <div className="bg-cyan-400 h-full rounded" style={{ width: `${(currentTime / 15) * 100}%` }}></div>
+                    </div>
                   </div>
-                )}
+                </div>
+
+                <div className="mt-3 pt-2.5 border-t border-white/5 flex gap-1.5 justify-center">
+                  <button
+                    onClick={() => setTransitionEffect("Whip Matchcut")}
+                    className={`px-2 py-0.5 text-[8.5px] font-bold rounded ${transitionEffect === "Whip Matchcut" ? "bg-cyan-500 text-slate-950" : "bg-white/5 text-slate-400"}`}
+                  >
+                    Whip Match
+                  </button>
+                  <button
+                    onClick={() => setTransitionEffect("Cross Dissolve")}
+                    className={`px-2 py-0.5 text-[8.5px] font-bold rounded ${transitionEffect === "Cross Dissolve" ? "bg-cyan-500 text-slate-950" : "bg-white/5 text-slate-400"}`}
+                  >
+                    Dissolve
+                  </button>
+                  <button
+                    onClick={() => setTransitionEffect("Speed Ramp Zoom")}
+                    className={`px-2 py-0.5 text-[8.5px] font-bold rounded ${transitionEffect === "Speed Ramp Zoom" ? "bg-cyan-500 text-slate-950" : "bg-white/5 text-slate-400"}`}
+                  >
+                    Speed Zoom
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* EXPANDED SECTION FOR VIDEO EDITOR EDITING OF THE REVIEW PARAMETERS */}
+            <form onSubmit={handleSaveReviewChanges} className="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-4">
+              <div className="flex justify-between items-center border-b border-white/5 pb-2.5">
+                <h4 className="font-bold text-xs text-slate-300 uppercase tracking-widest font-sans flex items-center gap-1.5">
+                  ✏️ Edit Current video review details & properties
+                </h4>
+                <span className="text-[10px] text-cyan-400 font-bold font-mono">ID Reference: {activeReview?.id}</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-400 font-bold uppercase block">Video Review Title / Draft Name</label>
+                  <input
+                    type="text"
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-slate-100 font-bold focus:ring-1 focus:ring-cyan-500 outline-none"
+                    value={tempReviewName}
+                    onChange={(e) => setTempReviewName(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-400 font-bold uppercase block">Render Status & Progress</label>
+                  <select
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-slate-200 outline-none focus:ring-1 focus:ring-cyan-500"
+                    value={tempStatus}
+                    onChange={(e) => setTempStatus(e.target.value)}
+                  >
+                    <option value="Needs Revision">⚠️ Needs Revision (Action items pending)</option>
+                    <option value="In Client Review">👀 Sent • In Client Review Queue</option>
+                    <option value="Approved">✅ Approved (Ready for high fidelity render)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-400 font-bold uppercase block">Export Target Platform</label>
+                  <select
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-slate-200 outline-none focus:ring-1 focus:ring-cyan-500"
+                    value={tempPlatform}
+                    onChange={(e) => setTempPlatform(e.target.value)}
+                  >
+                    <option value="Instagram Reels">Instagram Reels (9:16)</option>
+                    <option value="YouTube Shorts">YouTube Shorts (9:16)</option>
+                    <option value="Facebook Reels">Facebook Reels (9:16)</option>
+                    <option value="TikTok Showcase">TikTok Showcase (9:16)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-400 font-bold uppercase block">SLA Licensed Audio Track</label>
+                  <input
+                    type="text"
+                    className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-slate-100 focus:ring-1 focus:ring-cyan-500 outline-none"
+                    value={tempAudio}
+                    onChange={(e) => setTempAudio(e.target.value)}
+                  />
+                </div>
               </div>
 
               <div className="space-y-1">
-                <div className="text-[8px] text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-300 font-black">
-                  @lilavatiheritage • Audio Track
-                </div>
-                <div className="w-full bg-white/10 h-1 rounded">
-                  <div className="bg-cyan-400 h-full rounded" style={{ width: `${(currentTime / 15) * 100}%` }}></div>
-                </div>
+                <label className="text-[10px] text-slate-400 font-bold uppercase block">Client Revision Feedback & Video Editor Directives</label>
+                <textarea
+                  rows={3}
+                  className="w-full bg-slate-900 border border-white/10 rounded-xl p-2.5 text-xs text-slate-200 focus:ring-1 focus:ring-cyan-500 outline-none resize-none leading-relaxed"
+                  value={tempFeedback}
+                  onChange={(e) => setTempFeedback(e.target.value)}
+                />
               </div>
-            </div>
 
-            <div className="mt-4 pt-3 border-t border-white/5 flex gap-2 justify-center">
-              <button
-                onClick={() => setTransitionEffect("Whip Matchcut")}
-                className={`px-2 py-1 text-[9px] font-bold rounded ${transitionEffect === "Whip Matchcut" ? "bg-cyan-500 text-slate-950" : "bg-white/5 text-slate-400"}`}
-              >
-                Whip Match
-              </button>
-              <button
-                onClick={() => setTransitionEffect("Cross Dissolve")}
-                className={`px-2 py-1 text-[9px] font-bold rounded ${transitionEffect === "Cross Dissolve" ? "bg-cyan-500 text-slate-950" : "bg-white/5 text-slate-400"}`}
-              >
-                Dissolve
-              </button>
-              <button
-                onClick={() => setTransitionEffect("Speed Ramp Zoom")}
-                className={`px-2 py-1 text-[9px] font-bold rounded ${transitionEffect === "Speed Ramp Zoom" ? "bg-cyan-500 text-slate-950" : "bg-white/5 text-slate-400"}`}
-              >
-                Speed Zoom
-              </button>
-            </div>
+              <div className="flex gap-4 pt-2">
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-400 hover:to-cyan-300 text-slate-950 font-black rounded-lg text-xs uppercase cursor-pointer"
+                >
+                  Save Active Review Name & Parameters
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       </div>

@@ -9,7 +9,8 @@ import {
   Settings,
   Sparkles,
   BarChart3,
-  Waves
+  Waves,
+  ShieldCheck
 } from "lucide-react";
 
 import { Client, Employee, Task, ShootPlan, ContentCalendarItem, CustomizationSettings } from "./types";
@@ -33,6 +34,7 @@ import AiBriefing from "./components/AiBriefing";
 import ReportsModule from "./components/ReportsModule";
 import LoginScreen from "./components/LoginScreen";
 import EmployeeDashboard from "./components/EmployeeDashboard";
+import SuperAdminSuite from "./components/SuperAdminSuite";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>("dashboard");
@@ -82,6 +84,16 @@ export default function App() {
       localStorage.removeItem("nimai_current_user");
     }
   }, [currentUser]);
+
+  // Keep active login session information dynamically synced with live roster revisions
+  useEffect(() => {
+    if (currentUser) {
+      const match = employees.find(emp => emp.id === currentUser.id);
+      if (match && JSON.stringify(match) !== JSON.stringify(currentUser)) {
+        setCurrentUser(match);
+      }
+    }
+  }, [employees, currentUser]);
 
   // Sync back to local storage
   useEffect(() => {
@@ -151,16 +163,18 @@ export default function App() {
     alert(`Successfully injected ${generated.length} strategic subtasks to the main queue!`);
   };
 
-  // Auth gate checks
-  if (!currentUser) {
+  // Auth gate checks: resolve live employee record dynamically from live roster state
+  const liveCurrentUser = currentUser ? (employees.find(emp => emp.id === currentUser.id) || currentUser) : null;
+
+  if (!liveCurrentUser) {
     return <LoginScreen employees={employees} onLogin={(user: any) => setCurrentUser(user)} />;
   }
 
   // Redirect specialized non-admin employees to their dedicated workplace
-  if (currentUser.role !== "Founder/Admin") {
+  if (liveCurrentUser.role !== "Founder/Admin") {
     return (
       <EmployeeDashboard
-        currentUser={currentUser}
+        currentUser={liveCurrentUser}
         clients={clients}
         employees={employees}
         tasks={tasks}
@@ -202,6 +216,8 @@ export default function App() {
         );
       case "customizer":
         return <CustomizerPanel customSettings={customSettings} onUpdateSettings={setCustomSettings} />;
+      case "superadmin":
+        return <SuperAdminSuite clients={clients} employees={employees} onUpdateClient={handleUpdateClient} onUpdateEmployee={handleUpdateEmployee} />;
       case "ai":
         return <AiBriefing clients={clients} employees={employees} tasks={tasks} onApplySystem={handleApplySystemFromAI} onInjectTasks={handleInjectTasksFromAI as any} />;
       case "reports":
@@ -241,6 +257,7 @@ export default function App() {
           <nav className="px-4 space-y-1">
             <SidebarItem label="Dashboard" active={activeTab === "dashboard"} icon={<LayoutDashboard className="w-4 h-4" />} onClick={() => setActiveTab("dashboard")} />
             <SidebarItem label="Brand CRM" active={activeTab === "clients"} icon={<UserCircle className="w-4 h-4" />} onClick={() => setActiveTab("clients")} />
+            <SidebarItem label="Super Admin HQ" active={activeTab === "superadmin"} icon={<ShieldCheck className="w-4 h-4 text-cyan-400" />} onClick={() => setActiveTab("superadmin")} />
             <SidebarItem label="Roster Staff" active={activeTab === "employees"} icon={<Users className="w-4 h-4" />} onClick={() => setActiveTab("employees")} />
             <SidebarItem label="Operations Queue" active={activeTab === "tasks"} icon={<CheckSquare className="w-4 h-4" />} onClick={() => setActiveTab("tasks")} />
             <SidebarItem label="Production & Calendar" active={activeTab === "calendar"} icon={<Calendar className="w-4 h-4" />} onClick={() => setActiveTab("calendar")} />
@@ -275,6 +292,7 @@ export default function App() {
           <div>
             <h1 className="text-lg font-bold tracking-tight uppercase">
               {activeTab === "dashboard" && "Dashboard Highlights"}
+              {activeTab === "superadmin" && "Executive HQ Controls"}
               {activeTab === "clients" && "Brand Relations Panel"}
               {activeTab === "employees" && "Creative Specialist Roster"}
               {activeTab === "tasks" && "Operations Production Flow"}

@@ -25,12 +25,15 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
     const inputPassword = passwordInput.trim();
 
     // Specific administrator credentials
-    if (inputEmailLower === "kp7450643@gmail.com" && inputPassword === "krimi1234") {
-      const adminEmp = employees.find(emp => emp.role === "Founder/Admin") || {
+    const isSpecialAdmin = inputEmailLower === "kp7450643@gmail.com" || inputEmailLower === "admin@nimaidigitalz.com" || inputEmailLower === "rahul@nimaidigitalz.com" || inputEmailLower === "nimaidigitalz@gmail.com";
+    const isAdminPassword = inputPassword === "krimi1234" || inputPassword === "Nimai@123" || inputPassword === "nimai123";
+
+    if (isSpecialAdmin && isAdminPassword) {
+      const adminEmp = employees.find(emp => emp.role === "Founder/Admin" || emp.email.toLowerCase() === inputEmailLower) || {
         id: "e-1",
         name: "Admin User",
         role: "Founder/Admin",
-        email: "kp7450643@gmail.com",
+        email: inputEmailLower,
         department: "Executive Management",
         phone: "+91 99990 88880",
         skillSet: ["Agency Strategy", "Creative Management"],
@@ -42,46 +45,28 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
       
       onLogin({
         ...adminEmp,
-        email: "kp7450643@gmail.com",
-        name: "Admin User",
         role: "Founder/Admin"
       });
       return;
     }
 
-    // Standard simple agency authentication password
-    const validatedPassword = passwordInput.trim() === "nimai123";
+    // Standard team agency credentials: password MUST be Nimai@123 (or fallback to nimai123)
+    const validatedPassword = inputPassword === "Nimai@123" || inputPassword === "nimai123";
 
     if (!validatedPassword) {
-      setErrorText("Invalid credentials entered. Please try again.");
+      setErrorText("Invalid security code/password entered. Please use the common password.");
       return;
     }
 
-    // Find custom employee email
+    // Find custom employee email in roster
     const foundEmployee = employees.find(
       (emp) => emp.email.toLowerCase() === inputEmailLower
     );
 
     if (foundEmployee) {
       onLogin(foundEmployee);
-    } else if (inputEmailLower === "admin@nimaidigitalz.com" || inputEmailLower === "rahul@nimaidigitalz.com") {
-      // Find or fallback to Rahul (Founder/Admin)
-      const adminEmp = employees.find(emp => emp.role === "Founder/Admin") || {
-        id: "e-1",
-        name: "Rahul Sharma",
-        role: "Founder/Admin",
-        email: "rahul@nimaidigitalz.com",
-        department: "Executive Management",
-        phone: "+91 99990 88880",
-        skillSet: ["Agency Strategy"],
-        workCapacityPerDay: 10,
-        joiningDate: "2024-01-01",
-        salary: "₹5,00,000/mo",
-        activeStatus: "Active" as const
-      };
-      onLogin(adminEmp);
     } else {
-      setErrorText("No active specialist registered with this email address.");
+      setErrorText("No active specialist registered with this email address. Please make sure the email is registered on the Specialist Roster.");
     }
   };
 
@@ -171,6 +156,7 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
             <div className="space-y-2">
               <div className="flex justify-between items-center text-xs">
                 <label className="text-slate-300 font-bold uppercase tracking-wider">Access Security Code / Password</label>
+                <span className="text-[10px] text-cyan-400 font-bold">Standard Key: Nimai@123</span>
               </div>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
@@ -178,7 +164,7 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
                   type="password"
                   required
                   className="w-full bg-slate-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-cyan-500/40"
-                  placeholder="Enter secure password"
+                  placeholder="Enter secure password (e.g. Nimai@123)"
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                 />
