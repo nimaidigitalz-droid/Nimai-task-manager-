@@ -17,7 +17,8 @@ export const SEED_EMPLOYEES: Employee[] = [
     salary: "₹5,00,000/mo",
     activeStatus: "Active",
     performanceScore: 100,
-    leaveAvailability: "Available"
+    leaveAvailability: "Available",
+    password: "Nimai@123"
   },
   {
     id: "e-admin-2",
@@ -32,7 +33,8 @@ export const SEED_EMPLOYEES: Employee[] = [
     salary: "₹5,00,000/mo",
     activeStatus: "Active",
     performanceScore: 100,
-    leaveAvailability: "Available"
+    leaveAvailability: "Available",
+    password: "Nimai@123"
   },
   {
     id: "e-admin-3",
@@ -47,7 +49,8 @@ export const SEED_EMPLOYEES: Employee[] = [
     salary: "₹5,00,000/mo",
     activeStatus: "Active",
     performanceScore: 100,
-    leaveAvailability: "Available"
+    leaveAvailability: "Available",
+    password: "krimi1234"
   },
   {
     id: "e-admin-4",
@@ -62,7 +65,8 @@ export const SEED_EMPLOYEES: Employee[] = [
     salary: "₹5,00,000/mo",
     activeStatus: "Active",
     performanceScore: 100,
-    leaveAvailability: "Available"
+    leaveAvailability: "Available",
+    password: "Nimai@123"
   }
 ];
 

@@ -47,6 +47,7 @@ export interface Employee {
   activeStatus: "Active" | "Inactive";
   performanceScore?: number; // 0-100 scale
   leaveAvailability?: string; // "Available", "On Leave", "Available Part-time"
+  password?: string; // Custom private login key
 }
 
 export type TaskCategory =

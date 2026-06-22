@@ -50,6 +50,7 @@ interface EmployeeDashboardProps {
   onUpdateTask: (ut: Task) => void;
   onUpdateContent: (uci: ContentCalendarItem) => void;
   onLogout: () => void;
+  onUpdateClient?: (uc: Client) => void;
 }
 
 export default function EmployeeDashboard({
@@ -62,9 +63,10 @@ export default function EmployeeDashboard({
   customSettings,
   onUpdateTask,
   onUpdateContent,
-  onLogout
+  onLogout,
+  onUpdateClient
 }: EmployeeDashboardProps) {
-  const [activeTab, setActiveTab] = useState<"workspace" | "tasks" | "production" | "calendar" | "ai">("workspace");
+  const [activeTab, setActiveTab] = useState<"workspace" | "tasks" | "production" | "calendar" | "ai" | "brands">("workspace");
 
   // Filter tasks assigned to current user
   const myTasks = tasks.filter((t) => t.assignedEmployeeId === currentUser.id);
@@ -123,6 +125,87 @@ export default function EmployeeDashboard({
       case "WhatsApp": return <MessageSquare className="w-4 h-4 text-green-400 font-bold" />;
       default: return <Calendar className="w-4 h-4 text-cyan-400 font-bold" />;
     }
+  };
+
+  // Brands Guidelines Tab state
+  const [brandsSearchQuery, setBrandsSearchQuery] = useState("");
+  const [selectedBrandGuidelineId, setSelectedBrandGuidelineId] = useState(clients[0]?.id || "");
+  const [isEditingBrandGuideline, setIsEditingBrandGuideline] = useState(false);
+
+  // Brand Guideline Form fields
+  const [bgClientName, setBgClientName] = useState("");
+  const [bgBrandName, setBgBrandName] = useState("");
+  const [bgIndustry, setBgIndustry] = useState("");
+  const [bgContactPerson, setBgContactPerson] = useState("");
+  const [bgPhoneNumber, setBgPhoneNumber] = useState("");
+  const [bgEmail, setBgEmail] = useState("");
+  const [bgInstagram, setBgInstagram] = useState("");
+  const [bgWebsite, setBgWebsite] = useState("");
+  const [bgFonts, setBgFonts] = useState("");
+  const [bgColorsCsv, setBgColorsCsv] = useState("");
+  const [bgContentNotes, setBgContentNotes] = useState("");
+  const [bgNotes, setBgNotes] = useState("");
+  const [bgDeliverables, setBgDeliverables] = useState(1);
+  const [bgServices, setBgServices] = useState<string[]>([]);
+
+  // Find active brand
+  const activeBrandGuideline = clients.find(c => c.id === selectedBrandGuidelineId) || clients[0];
+
+  const handleEditBrandGuidelineInit = (client: Client) => {
+    setBgClientName(client.clientName);
+    setBgBrandName(client.brandName);
+    setBgIndustry(client.industry);
+    setBgContactPerson(client.contactPerson || "");
+    setBgPhoneNumber(client.phoneNumber || "");
+    setBgEmail(client.email || "");
+    setBgInstagram(client.instagramHandle || "");
+    setBgWebsite(client.website || "");
+    setBgFonts(client.brandFonts || "");
+    setBgColorsCsv(client.brandColors?.join(", ") || "");
+    setBgContentNotes(client.contentStyleNotes || "");
+    setBgNotes(client.notes || "");
+    setBgDeliverables(client.monthlyDeliverables || 15);
+    setBgServices(client.servicesSelected || []);
+    setIsEditingBrandGuideline(true);
+  };
+
+  const handleSaveBrandGuideline = () => {
+    if (!activeBrandGuideline) return;
+    const colors = bgColorsCsv.split(",").map(c => c.trim()).filter(Boolean);
+    const updatedClient: Client = {
+      ...activeBrandGuideline,
+      clientName: bgClientName,
+      brandName: bgBrandName,
+      industry: bgIndustry,
+      contactPerson: bgContactPerson,
+      phoneNumber: bgPhoneNumber,
+      email: bgEmail,
+      instagramHandle: bgInstagram,
+      website: bgWebsite,
+      brandFonts: bgFonts,
+      brandColors: colors,
+      contentStyleNotes: bgContentNotes,
+      notes: bgNotes,
+      monthlyDeliverables: Number(bgDeliverables),
+      servicesSelected: bgServices,
+      // Strictly carries over original secure pricing fields, keeping them invisible here:
+      monthlyPackage: activeBrandGuideline.monthlyPackage || "₹2,50,000/mo",
+      paymentDate: activeBrandGuideline.paymentDate || "10th of every month",
+      contractStartDate: activeBrandGuideline.contractStartDate || "2026-06-01",
+      contractEndDate: activeBrandGuideline.contractEndDate || "2027-06-01"
+    };
+
+    if (onUpdateClient) {
+      onUpdateClient(updatedClient);
+      alert(`Guidelines for "${bgBrandName}" successfully updated in secure cloud db.`);
+    } else {
+      alert("Error: Database sync failed.");
+    }
+    setIsEditingBrandGuideline(false);
+  };
+
+  const getPlatformLabel = (plt: string) => {
+    return plt;
   };
 
   // Ask Nimai AI Helper state specific to employee
@@ -1187,6 +1270,16 @@ export default function EmployeeDashboard({
             </button>
 
             <button
+              onClick={() => setActiveTab("brands")}
+              className={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all border ${
+                activeTab === "brands" ? "bg-white/10 text-cyan-300 border-white/10" : "text-slate-400 border-transparent hover:bg-white/5"
+              }`}
+            >
+              <Layers className="w-4 h-4 text-cyan-400" />
+              <span>Brand Guidelines & DNA</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab("ai")}
               className={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition-all border ${
                 activeTab === "ai" ? "bg-white/10 text-cyan-300 border-white/10" : "text-cyan-400 border-transparent hover:bg-cyan-500/5"
@@ -1224,6 +1317,7 @@ export default function EmployeeDashboard({
               {activeTab === "tasks" && "Assigned Production Deliverables"}
               {activeTab === "production" && "Studio On-Field Shoot Roadmap"}
               {activeTab === "calendar" && "Continuous Content & Social Roadmap"}
+              {activeTab === "brands" && "Client Brand DNA & Guidelines"}
               {activeTab === "ai" && "Generative AI Creative Assistant"}
             </h1>
             <p className="text-[10px] text-slate-400">Spec. Profile: {currentUser.name} • {currentUser.department}</p>

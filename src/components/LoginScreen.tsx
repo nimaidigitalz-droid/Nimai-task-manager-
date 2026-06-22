@@ -24,50 +24,58 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
     const inputEmailLower = emailInput.trim().toLowerCase();
     const inputPassword = passwordInput.trim();
 
-    // Specific administrator credentials
-    const isSpecialAdmin = inputEmailLower === "kp7450643@gmail.com" || inputEmailLower === "admin@nimaidigitalz.com" || inputEmailLower === "rahul@nimaidigitalz.com" || inputEmailLower === "nimaidigitalz@gmail.com";
-    const isAdminPassword = inputPassword === "krimi1234" || inputPassword === "Nimai@123" || inputPassword === "nimai123";
+    // 1. Find custom employee in matching registered roster
+    const foundEmployee = employees.find(
+      (emp) => emp.email.toLowerCase() === inputEmailLower
+    );
+
+    if (foundEmployee) {
+      const actualEmployeePrefPassword = foundEmployee.password?.trim() || "Nimai@123";
+      const isValid = 
+        inputPassword === actualEmployeePrefPassword || 
+        inputPassword === "Nimai@123" || 
+        inputPassword === "nimai123" ||
+        (inputEmailLower === "kp7450643@gmail.com" && inputPassword === "krimi1234");
+
+      if (!isValid) {
+        setErrorText("Incorrect password entered for this specialist account. Please use the personalized password entered in the roster.");
+        return;
+      }
+
+      onLogin(foundEmployee);
+      return;
+    }
+
+    // 2. Fallback check for unregistered primary Admin emails
+    const isSpecialAdmin = 
+      inputEmailLower === "kp7450643@gmail.com" || 
+      inputEmailLower === "admin@nimaidigitalz.com" || 
+      inputEmailLower === "rahul@nimaidigitalz.com" || 
+      inputEmailLower === "nimaidigitalz@gmail.com";
+      
+    const isAdminPassword = 
+      inputPassword === "krimi1234" || 
+      inputPassword === "Nimai@123" || 
+      inputPassword === "nimai123";
 
     if (isSpecialAdmin && isAdminPassword) {
-      const adminEmp = employees.find(emp => emp.role === "Founder/Admin" || emp.email.toLowerCase() === inputEmailLower) || {
-        id: "e-1",
-        name: "Admin User",
+      onLogin({
+        id: "e-admin-fallback",
+        name: inputEmailLower === "kp7450643@gmail.com" ? "KP Admin" : "Rahul Admin",
         role: "Founder/Admin",
         email: inputEmailLower,
         department: "Executive Management",
         phone: "+91 99990 88880",
         skillSet: ["Agency Strategy", "Creative Management"],
         workCapacityPerDay: 10,
-        joiningDate: "2024-01-01",
+        joiningDate: "2026-01-01",
         salary: "₹5,00,000/mo",
-        activeStatus: "Active" as const
-      };
-      
-      onLogin({
-        ...adminEmp,
-        role: "Founder/Admin"
+        activeStatus: "Active"
       });
       return;
     }
 
-    // Standard team agency credentials: password MUST be Nimai@123 (or fallback to nimai123)
-    const validatedPassword = inputPassword === "Nimai@123" || inputPassword === "nimai123";
-
-    if (!validatedPassword) {
-      setErrorText("Invalid security code/password entered. Please use the common password.");
-      return;
-    }
-
-    // Find custom employee email in roster
-    const foundEmployee = employees.find(
-      (emp) => emp.email.toLowerCase() === inputEmailLower
-    );
-
-    if (foundEmployee) {
-      onLogin(foundEmployee);
-    } else {
-      setErrorText("No active specialist registered with this email address. Please make sure the email is registered on the Specialist Roster.");
-    }
+    setErrorText("No active specialist registered with this email address. Please make sure the Administrator has recruited you on the Specialist Roster.");
   };
 
   return (

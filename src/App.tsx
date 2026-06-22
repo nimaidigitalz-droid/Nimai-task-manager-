@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
   UserCircle,
@@ -42,6 +42,8 @@ export default function App() {
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
 
   // Persistent States
+  const hasLoadedFromServer = useRef(false);
+
   const [clients, setClients] = useState<Client[]>(() => {
     const local = localStorage.getItem("nimai_clients");
     return local ? JSON.parse(local) : SEED_CLIENTS;
@@ -91,6 +93,8 @@ export default function App() {
           if (dbData.shoots) setShoots(dbData.shoots);
           if (dbData.contentCalendar) setContentCalendar(dbData.contentCalendar);
           if (dbData.customSettings) setCustomSettings(dbData.customSettings);
+          
+          hasLoadedFromServer.current = true;
         }
       } catch (err) {
         console.error("Failed to load real-time database from server:", err);
@@ -137,32 +141,32 @@ export default function App() {
   // Sync back to local storage and backend
   useEffect(() => {
     localStorage.setItem("nimai_clients", JSON.stringify(clients));
-    if (isLoaded) syncWithServer({ clients });
+    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ clients });
   }, [clients, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_employees", JSON.stringify(employees));
-    if (isLoaded) syncWithServer({ employees });
+    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ employees });
   }, [employees, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_tasks", JSON.stringify(tasks));
-    if (isLoaded) syncWithServer({ tasks });
+    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ tasks });
   }, [tasks, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_shoots", JSON.stringify(shoots));
-    if (isLoaded) syncWithServer({ shoots });
+    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ shoots });
   }, [shoots, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_content_calendar", JSON.stringify(contentCalendar));
-    if (isLoaded) syncWithServer({ contentCalendar });
+    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ contentCalendar });
   }, [contentCalendar, isLoaded]);
 
   useEffect(() => {
     localStorage.setItem("nimai_custom_settings", JSON.stringify(customSettings));
-    if (isLoaded) syncWithServer({ customSettings });
+    if (isLoaded && hasLoadedFromServer.current) syncWithServer({ customSettings });
   }, [customSettings, isLoaded]);
 
   // CRUD handlers
@@ -240,6 +244,7 @@ export default function App() {
         onUpdateTask={handleUpdateTask}
         onUpdateContent={handleUpdateContent}
         onLogout={() => setCurrentUser(null)}
+        onUpdateClient={handleUpdateClient}
       />
     );
   }

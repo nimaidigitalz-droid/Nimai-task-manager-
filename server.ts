@@ -24,7 +24,8 @@ const INITIAL_DB = {
       workCapacityPerDay: 10,
       joiningDate: "2026-01-01",
       salary: "₹5,00,000/mo",
-      activeStatus: "Active"
+      activeStatus: "Active",
+      password: "Nimai@123"
     },
     {
       id: "e-admin-2",
@@ -37,7 +38,8 @@ const INITIAL_DB = {
       workCapacityPerDay: 10,
       joiningDate: "2026-01-01",
       salary: "₹5,00,000/mo",
-      activeStatus: "Active"
+      activeStatus: "Active",
+      password: "Nimai@123"
     },
     {
       id: "e-admin-3",
@@ -50,7 +52,8 @@ const INITIAL_DB = {
       workCapacityPerDay: 10,
       joiningDate: "2026-01-01",
       salary: "₹5,00,000/mo",
-      activeStatus: "Active"
+      activeStatus: "Active",
+      password: "krimi1234"
     },
     {
       id: "e-admin-4",
@@ -63,7 +66,8 @@ const INITIAL_DB = {
       workCapacityPerDay: 10,
       joiningDate: "2026-01-01",
       salary: "₹5,00,000/mo",
-      activeStatus: "Active"
+      activeStatus: "Active",
+      password: "Nimai@123"
     }
   ],
   tasks: [],

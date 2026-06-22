@@ -26,6 +26,7 @@ export default function RosterModule({ employees, customSettings, onAddEmployee,
   const [activeStatus, setActiveStatus] = useState<"Active" | "Inactive">("Active");
   const [performanceScore, setPerformanceScore] = useState(90);
   const [leaveAvailability, setLeaveAvailability] = useState("Available");
+  const [password, setPassword] = useState("Nimai@123");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,6 +49,7 @@ export default function RosterModule({ employees, customSettings, onAddEmployee,
         activeStatus,
         performanceScore,
         leaveAvailability,
+        password: password.trim() || "Nimai@123"
       };
       onUpdateEmployee(updatedEmployee);
       setEditingEmployeeId(null);
@@ -67,6 +69,7 @@ export default function RosterModule({ employees, customSettings, onAddEmployee,
         activeStatus: "Active",
         performanceScore: 90,
         leaveAvailability: "Available",
+        password: password.trim() || "Nimai@123"
       };
       onAddEmployee(newEmployee);
       setShowForm(false);
@@ -80,6 +83,7 @@ export default function RosterModule({ employees, customSettings, onAddEmployee,
     setWorkCapacity(8);
     setSalary("₹1,20,000/mo");
     setDepartment("Creative Team");
+    setPassword("Nimai@123");
   };
 
   return (
@@ -147,6 +151,10 @@ export default function RosterModule({ employees, customSettings, onAddEmployee,
             <div className="space-y-1">
               <label className="font-bold text-slate-300">Compensation Package</label>
               <input type="text" className="w-full bg-slate-900 border border-white/10 rounded-lg p-2 text-slate-101" value={salary} onChange={(e) => setSalary(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Portal Access Password</label>
+              <input type="text" className="w-full bg-slate-900 border border-cyan-500/35 rounded-lg p-2 text-cyan-300 placeholder:text-slate-550" placeholder="e.g. Nimai@123" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
           </div>
 
@@ -230,6 +238,7 @@ export default function RosterModule({ employees, customSettings, onAddEmployee,
                       setActiveStatus(emp.activeStatus || "Active");
                       setPerformanceScore(emp.performanceScore || 90);
                       setLeaveAvailability(emp.leaveAvailability || "Available");
+                      setPassword(emp.password || "Nimai@123");
                       setShowForm(true);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
@@ -249,6 +258,8 @@ export default function RosterModule({ employees, customSettings, onAddEmployee,
 
               <div className="text-[11px] text-slate-300 space-y-1 border-t border-white/5 pt-2">
                 <div><span className="font-bold text-slate-400">Department:</span> {emp.department}</div>
+                <div><span className="font-bold text-slate-400">Login Email:</span> <span className="font-mono text-cyan-300">{emp.email || "n/a"}</span></div>
+                <div><span className="font-bold text-slate-400">Login Key:</span> <span className="font-mono text-amber-300 font-bold bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">{emp.password || "Nimai@123"}</span></div>
                 <div><span className="font-bold text-slate-400">Hourly SLA:</span> {emp.workCapacityPerDay} Hours/Day</div>
                 <div><span className="font-bold text-slate-400">Salary:</span> {emp.salary}</div>
                 <div className="flex flex-wrap gap-1 mt-2">
