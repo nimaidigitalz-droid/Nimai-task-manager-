@@ -11,7 +11,6 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
   const [emailInput, setEmailInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
   const [errorText, setErrorText] = useState("");
-  const [showQuickLogin, setShowQuickLogin] = useState(true);
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +53,7 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
     const validatedPassword = passwordInput.trim() === "nimai123";
 
     if (!validatedPassword) {
-      setErrorText("Invalid security code. Hint: Use 'nimai123' for staff, or correct password for admin.");
+      setErrorText("Invalid credentials entered. Please try again.");
       return;
     }
 
@@ -84,12 +83,6 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
     } else {
       setErrorText("No active specialist registered with this email address.");
     }
-  };
-
-  const handleQuickSelect = (emp: Employee) => {
-    setEmailInput(emp.email);
-    setPasswordInput("nimai123");
-    onLogin(emp);
   };
 
   return (
@@ -132,14 +125,13 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
           </div>
 
           <div className="mt-8 space-y-4">
-            <div className="p-3 bg-cyan-950/30 rounded-2xl border border-cyan-500/20 space-y-2 text-xs text-cyan-200">
+            <div className="p-4 bg-cyan-950/20 rounded-2xl border border-cyan-500/10 space-y-2 text-xs text-slate-300">
               <div className="flex items-center gap-2 text-cyan-400 font-bold">
                 <Star className="w-3.5 h-3.5" />
-                <span>Super Admin Credentials</span>
+                <span>Enterprise Security Active</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-slate-300">
-                Email: <span className="text-cyan-400 font-mono font-bold">kp7450643@gmail.com</span><br />
-                Password: <span className="text-cyan-400 font-mono font-bold">krimi1234</span>
+              <p className="text-[11px] leading-relaxed text-slate-400">
+                Authorized digital assets are monitored. Please sign in below using your corporate credentials key.
               </p>
             </div>
 
@@ -150,119 +142,63 @@ export default function LoginScreen({ employees, onLogin }: LoginScreenProps) {
           </div>
         </div>
 
-        {/* LOG IN FORM AND QUICK DIRECTORY RIGHT BOX */}
+        {/* LOG IN FORM RIGHT BOX */}
         <div className="md:col-span-7 bg-white/5 backdrop-blur-xl border border-white/10 p-8 rounded-3xl flex flex-col justify-between space-y-6">
           
-          <div className="flex justify-between items-center border-b border-white/5 pb-4">
-            <button
-              onClick={() => setShowQuickLogin(true)}
-              className={`pb-1 text-sm font-bold border-b-2 transition-all ${
-                showQuickLogin ? "border-cyan-400 text-cyan-400" : "border-transparent text-slate-400"
-              }`}
-            >
-              Roster Staff Directory (Quick Login)
-            </button>
-            <button
-              onClick={() => setShowQuickLogin(false)}
-              className={`pb-1 text-sm font-bold border-b-2 transition-all ${
-                !showQuickLogin ? "border-cyan-400 text-cyan-400" : "border-transparent text-slate-400"
-              }`}
-            >
-              Manual Key Entry
-            </button>
+          <div className="border-b border-white/5 pb-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-cyan-400">
+              Identity Portal Authentication
+            </h2>
+            <p className="text-[11px] text-slate-400">Please provide your authorized credentials for workspace entry.</p>
           </div>
 
-          {showQuickLogin ? (
-            <div className="space-y-4 flex-1">
-              <div className="flex justify-between items-center">
-                <p className="text-xs text-cyan-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4" /> Choose Employee Identity
-                </p>
-                <span className="text-[10px] text-slate-500 font-bold bg-white/5 border border-white/10 px-2 py-0.5 rounded">
-                  Demo Credentials Handled
-                </span>
-              </div>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-1">
-                {employees.map((emp) => {
-                  const isAdmin = emp.role === "Founder/Admin";
-                  return (
-                    <div
-                      key={emp.id}
-                      onClick={() => handleQuickSelect(emp)}
-                      className={`p-3 bg-white/5 border rounded-xl hover:bg-white/10 hover:border-cyan-400/30 transition-all cursor-pointer flex items-center gap-3 relative overflow-hidden group ${
-                        isAdmin ? "border-cyan-500/30 bg-cyan-950/20" : "border-white/5"
-                      }`}
-                    >
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs text-slate-950 ${
-                        isAdmin ? "bg-cyan-400" : "bg-emerald-400"
-                      }`}>
-                        {emp.name.split(" ").map(n => n[0]).join("")}
-                      </div>
-                      <div className="overflow-hidden">
-                        <h4 className="font-bold text-xs text-slate-100 group-hover:text-cyan-400 transition-colors truncate">
-                          {emp.name}
-                        </h4>
-                        <p className="text-[10px] text-slate-400 truncate">{emp.role}</p>
-                      </div>
-                      <div className="absolute right-2 text-cyan-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-                  );
-                })}
+          <form onSubmit={handleManualSubmit} className="space-y-4 flex-1 justify-center flex flex-col">
+            <div className="space-y-2">
+              <label className="text-xs text-slate-300 font-black uppercase tracking-wider">Employee / Admin Email</label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
+                <input
+                  type="email"
+                  required
+                  className="w-full bg-slate-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-cyan-500/40"
+                  placeholder="e.g. employee@nimaidigitalz.com"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                />
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleManualSubmit} className="space-y-4 flex-1 justify-center flex flex-col">
-              <div className="space-y-2">
-                <label className="text-xs text-slate-300 font-black uppercase tracking-wider">Employee / Admin Email</label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
-                  <input
-                    type="email"
-                    required
-                    className="w-full bg-slate-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-cyan-500/40"
-                    placeholder="e.g. kp7450643@gmail.com"
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                  />
-                </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-xs">
+                <label className="text-slate-300 font-bold uppercase tracking-wider">Access Security Code / Password</label>
               </div>
-
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <label className="text-slate-300 font-bold uppercase tracking-wider">Access Security Code / Password</label>
-                  <span className="text-[10px] text-slate-400 italic">Hint: 'krimi1234' for Admin or 'nimai123' for staff</span>
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
-                  <input
-                    type="password"
-                    required
-                    className="w-full bg-slate-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-cyan-500/40"
-                    placeholder="Enter password (e.g. krimi1234)"
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                  />
-                </div>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
+                <input
+                  type="password"
+                  required
+                  className="w-full bg-slate-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-cyan-500/40"
+                  placeholder="Enter secure password"
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                />
               </div>
+            </div>
 
-              {errorText && (
-                <div className="p-3 bg-red-500/10 border border-red-500/20 text-xs text-red-400 rounded-xl flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 flex-shrink-0" />
-                  <span>{errorText}</span>
-                </div>
-              )}
+            {errorText && (
+              <div className="p-3 bg-red-500/10 border border-red-500/20 text-xs text-red-400 rounded-xl flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 flex-shrink-0" />
+                <span>{errorText}</span>
+              </div>
+            )}
 
-              <button
-                type="submit"
-                className="w-full py-3 bg-cyan-500 hover:bg-cyan-405 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg mt-2"
-              >
-                Launch Workplace Portal <ArrowRight className="w-4 h-4 text-slate-950" />
-              </button>
-            </form>
-          )}
+            <button
+              type="submit"
+              className="w-full py-3 bg-cyan-500 hover:bg-cyan-450 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg mt-2 font-mono"
+            >
+              Launch Workplace Portal <ArrowRight className="w-4 h-4 text-slate-950" />
+            </button>
+          </form>
 
           <div className="border-t border-white/5 pt-4 text-center">
             <span className="text-[10px] text-slate-500 font-semibold uppercase">

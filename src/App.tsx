@@ -110,9 +110,11 @@ export default function App() {
 
   // CRUD handlers
   const handleAddClient = (nc: Client) => setClients([...clients, nc]);
+  const handleUpdateClient = (uc: Client) => setClients(clients.map(c => c.id === uc.id ? uc : c));
   const handleDeleteClient = (id: string) => setClients(clients.filter(c => c.id !== id));
 
   const handleAddEmployee = (ne: Employee) => setEmployees([...employees, ne]);
+  const handleUpdateEmployee = (ue: Employee) => setEmployees(employees.map(e => e.id === ue.id ? ue : e));
   const handleDeleteEmployee = (id: string) => setEmployees(employees.filter(e => e.id !== id));
 
   const handleAddTask = (nt: Task) => setTasks([nt, ...tasks]);
@@ -178,9 +180,9 @@ export default function App() {
       case "dashboard":
         return <DashView clients={clients} employees={employees} tasks={tasks} shoots={shoots} onNavigateToTab={setActiveTab} />;
       case "clients":
-        return <ClientCRM clients={clients} tasks={tasks} customSettings={customSettings} onAddClient={handleAddClient} onDeleteClient={handleDeleteClient} />;
+        return <ClientCRM clients={clients} tasks={tasks} customSettings={customSettings} onAddClient={handleAddClient} onUpdateClient={handleUpdateClient} onDeleteClient={handleDeleteClient} />;
       case "employees":
-        return <RosterModule employees={employees} customSettings={customSettings} onAddEmployee={handleAddEmployee} onDeleteEmployee={handleDeleteEmployee} />;
+        return <RosterModule employees={employees} customSettings={customSettings} onAddEmployee={handleAddEmployee} onUpdateEmployee={handleUpdateEmployee} onDeleteEmployee={handleDeleteEmployee} />;
       case "tasks":
         return <TaskModule tasks={tasks} clients={clients} employees={employees} customSettings={customSettings} onAddTask={handleAddTask} onUpdateTask={handleUpdateTask} onDeleteTask={handleDeleteTask} />;
       case "calendar":

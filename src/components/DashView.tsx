@@ -202,23 +202,62 @@ export default function DashView({ clients, employees, tasks, shoots, onNavigate
           {/* FINANCIALS & REVENUE RADAR */}
           <div className="p-6 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 space-y-4">
             <div className="flex justify-between items-center">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">MONTHLY FINANCIAL FLOW</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">REAL-TIME MONTHLY FLOW</span>
               <TrendingUp className="w-4 h-4 text-cyan-400" />
             </div>
-            <div>
-              <p className="text-2xl font-black text-slate-100">₹31,50,000 <span className="text-xs text-cyan-400 font-bold ml-1">LTD</span></p>
-              <p className="text-[10px] text-slate-400 mt-1">Sum of active packages contract value</p>
-            </div>
-            <div className="pt-3 border-t border-white/5 grid grid-cols-2 gap-4 text-xs text-slate-300">
-              <div>
-                <span className="text-slate-400 text-[10px]">AVG CONTRACT:</span>
-                <p className="font-bold text-slate-200 mt-0.5">₹3,15,000/mo</p>
-              </div>
-              <div>
-                <span className="text-slate-400 text-[10px]">PEAK COMPLETED:</span>
-                <p className="font-bold text-emerald-400 mt-0.5">82% on-time</p>
-              </div>
-            </div>
+            
+            {/* Dynamic Calculations */}
+            {(() => {
+              const parseCurrency = (val: string | undefined | null) => {
+                if (!val) return 0;
+                const clean = val.replace(/[^\d]/g, "");
+                return parseInt(clean, 10) || 0;
+              };
+
+              const formatINR = (num: number) => {
+                return "₹" + num.toLocaleString("en-IN");
+              };
+
+              const totalRevenue = clients.reduce((acc, c) => acc + parseCurrency(c.monthlyPackage), 0);
+              const totalExpenses = employees
+                .filter(emp => emp.activeStatus === "Active")
+                .reduce((acc, emp) => acc + parseCurrency(emp.salary), 0);
+              const netProfit = totalRevenue - totalExpenses;
+              const averageContract = clients.length > 0 ? Math.round(totalRevenue / clients.length) : 0;
+              const profitPercentage = totalRevenue > 0 ? Math.round((netProfit / totalRevenue) * 100) : 0;
+
+              return (
+                <div className="space-y-4">
+                  <div>
+                    <span className="text-slate-400 text-[10px] font-bold block uppercase">Monthly Revenue (MRR)</span>
+                    <p className="text-2xl font-black text-slate-100">{formatINR(totalRevenue)}</p>
+                    <p className="text-[9px] text-slate-400 mt-0.5">Sum of {clients.length} active brand contracts</p>
+                  </div>
+
+                  <div className="space-y-2 border-t border-white/5 pt-3">
+                    <div className="flex justify-between text-xs text-slate-350">
+                      <span>Roster Expenses:</span>
+                      <span className="font-bold text-red-400">{formatINR(totalExpenses)}</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-slate-350">
+                      <span>Projected Capital Profit:</span>
+                      <span className="font-black text-emerald-400">{formatINR(netProfit)} ({profitPercentage}%)</span>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-white/5 grid grid-cols-2 gap-4 text-xs text-slate-350">
+                    <div>
+                      <span className="text-slate-400 text-[10px] uppercase">AVG CONTRACT</span>
+                      <p className="font-bold text-slate-200 mt-0.5">{formatINR(averageContract)}/mo</p>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 text-[10px] uppercase">OPERATING LOSSES</span>
+                      <p className="font-bold text-slate-200 mt-0.5">0% reported</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       </div>

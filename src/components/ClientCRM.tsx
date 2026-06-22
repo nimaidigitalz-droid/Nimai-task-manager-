@@ -7,12 +7,14 @@ interface ClientCRMProps {
   tasks: Task[];
   customSettings: CustomizationSettings;
   onAddClient: (newClient: Client) => void;
+  onUpdateClient: (uc: Client) => void;
   onDeleteClient: (id: string) => void;
 }
 
-export default function ClientCRM({ clients, tasks, customSettings, onAddClient, onDeleteClient }: ClientCRMProps) {
+export default function ClientCRM({ clients, tasks, customSettings, onAddClient, onUpdateClient, onDeleteClient }: ClientCRMProps) {
   const [selectedClientId, setSelectedClientId] = useState<string | null>(clients[0]?.id || null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingClientId, setEditingClientId] = useState<string | null>(null);
 
   // Form State
   const [clientName, setClientName] = useState("");
@@ -39,32 +41,63 @@ export default function ClientCRM({ clients, tasks, customSettings, onAddClient,
     if (!clientName.trim() || !brandName.trim()) return;
 
     const colors = brandColorsCsv.split(",").map(c => c.trim()).filter(Boolean);
-    const newClient: Client = {
-      id: `c-${Date.now()}`,
-      clientName,
-      brandName,
-      industry,
-      contactPerson,
-      phoneNumber,
-      email,
-      instagramHandle,
-      website,
-      servicesSelected,
-      monthlyPackage,
-      monthlyDeliverables,
-      brandColors: colors,
-      brandFonts,
-      contentStyleNotes,
-      paymentDate,
-      contractStartDate,
-      contractEndDate,
-      notes,
-      filesLinks: [{ name: "Brand Intake Note", url: "#" }],
-    };
 
-    onAddClient(newClient);
-    setSelectedClientId(newClient.id);
-    setShowAddForm(false);
+    if (editingClientId) {
+      const updatedClient: Client = {
+        id: editingClientId,
+        clientName,
+        brandName,
+        industry,
+        contactPerson,
+        phoneNumber,
+        email,
+        instagramHandle,
+        website,
+        servicesSelected,
+        monthlyPackage,
+        monthlyDeliverables,
+        brandColors: colors,
+        brandFonts,
+        contentStyleNotes,
+        paymentDate,
+        contractStartDate,
+        contractEndDate,
+        notes,
+        filesLinks: clients.find(c => c.id === editingClientId)?.filesLinks || [{ name: "Brand Intake Note", url: "#" }],
+      };
+
+      onUpdateClient(updatedClient);
+      setSelectedClientId(editingClientId);
+      setEditingClientId(null);
+      setShowAddForm(false);
+    } else {
+      const newClient: Client = {
+        id: `c-${Date.now()}`,
+        clientName,
+        brandName,
+        industry,
+        contactPerson,
+        phoneNumber,
+        email,
+        instagramHandle,
+        website,
+        servicesSelected,
+        monthlyPackage,
+        monthlyDeliverables,
+        brandColors: colors,
+        brandFonts,
+        contentStyleNotes,
+        paymentDate,
+        contractStartDate,
+        contractEndDate,
+        notes,
+        filesLinks: [{ name: "Brand Intake Note", url: "#" }],
+      };
+
+      onAddClient(newClient);
+      setSelectedClientId(newClient.id);
+      setShowAddForm(false);
+    }
 
     // Reset Form
     setClientName("");
@@ -98,7 +131,24 @@ export default function ClientCRM({ clients, tasks, customSettings, onAddClient,
         <div className="flex justify-between items-center">
           <h3 className="font-bold text-lg text-slate-100">Brand Portfolio</h3>
           <button
-            onClick={() => setShowAddForm(!showAddForm)}
+            onClick={() => {
+              setEditingClientId(null);
+              setClientName("");
+              setBrandName("");
+              setContactPerson("");
+              setPhoneNumber("");
+              setEmail("");
+              setInstagramHandle("");
+              setWebsite("");
+              setServicesSelected([]);
+              setMonthlyPackage("₹2,50,000/mo");
+              setMonthlyDeliverables(15);
+              setBrandColorsCsv("#D4AF37, #000000, #FFFDD0");
+              setBrandFonts("Playfair Display, Inter");
+              setContentStyleNotes("");
+              setNotes("");
+              setShowAddForm(!showAddForm);
+            }}
             className="p-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Add Brand
@@ -125,8 +175,37 @@ export default function ClientCRM({ clients, tasks, customSettings, onAddClient,
                   <h4 className="font-bold text-sm">{cl.brandName}</h4>
                   <p className="text-[10px] text-slate-400 capitalize">{cl.industry}</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-400">{cl.monthlyPackage}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-400 mr-1">{cl.monthlyPackage}</span>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditingClientId(cl.id);
+                      setClientName(cl.clientName);
+                      setBrandName(cl.brandName);
+                      setIndustry(cl.industry);
+                      setContactPerson(cl.contactPerson);
+                      setPhoneNumber(cl.phoneNumber || "");
+                      setEmail(cl.email || "");
+                      setInstagramHandle(cl.instagramHandle || "");
+                      setWebsite(cl.website || "");
+                      setServicesSelected(cl.servicesSelected || []);
+                      setMonthlyPackage(cl.monthlyPackage || "");
+                      setMonthlyDeliverables(cl.monthlyDeliverables || 15);
+                      setBrandColorsCsv(cl.brandColors?.join(", ") || "");
+                      setBrandFonts(cl.brandFonts || "");
+                      setContentStyleNotes(cl.contentStyleNotes || "");
+                      setPaymentDate(cl.paymentDate || "5th of every month");
+                      setContractStartDate(cl.contractStartDate || "");
+                      setContractEndDate(cl.contractEndDate || "");
+                      setNotes(cl.notes || "");
+                      setShowAddForm(true);
+                    }}
+                    className="p-1 hover:bg-cyan-500/20 text-cyan-400 hover:text-cyan-300 rounded"
+                    title="Edit brand client details / package"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -149,7 +228,7 @@ export default function ClientCRM({ clients, tasks, customSettings, onAddClient,
         {showAddForm ? (
           /* BRAND CREATION FORM */
           <form onSubmit={handleCreate} className="p-6 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 space-y-4">
-            <h3 className="font-bold text-lg text-cyan-400">Onboard New Client Brand</h3>
+            <h3 className="font-bold text-lg text-cyan-400">{editingClientId ? "✏ Edit Brand Client Profile" : "Onboard New Client Brand"}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-300 font-bold uppercase">Client Company Name</label>
@@ -330,12 +409,26 @@ export default function ClientCRM({ clients, tasks, customSettings, onAddClient,
               />
             </div>
 
-            <button
-              type="submit"
-              className="w-full py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-center text-xs uppercase"
-            >
-              Finalize Brand Integration
-            </button>
+            <div className="flex gap-4">
+              <button
+                type="submit"
+                className="flex-1 py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-center text-xs uppercase cursor-pointer"
+              >
+                {editingClientId ? "Save Brand Profile Changes" : "Finalize Brand Integration"}
+              </button>
+              {editingClientId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingClientId(null);
+                    setShowAddForm(false);
+                  }}
+                  className="px-6 py-3 bg-white/10 hover:bg-white/15 border border-white/20 rounded-xl text-slate-300 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
         ) : currentClient ? (
           /* REAL-TIME CLIENT PROFILE PREVIEW */

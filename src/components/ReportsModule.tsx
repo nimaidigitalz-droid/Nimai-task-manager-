@@ -89,6 +89,120 @@ export default function ReportsModule({ tasks, clients, employees, contentCalend
           </div>
         </div>
       </div>
+
+      {/* FINANCIAL AUDIT LEDGER */}
+      <div className="p-6 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 space-y-4">
+        <div className="flex justify-between items-center pb-2 border-b border-white/5">
+          <div>
+            <h3 className="font-bold text-sm text-slate-100 uppercase tracking-wider flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-cyan-400" /> Agency Costings, Payouts & Operational Net Profit Ledger
+            </h3>
+            <p className="text-xs text-slate-400">Audits real-time cash flow, salary allocations, and profit metrics parsed directly from your entries.</p>
+          </div>
+          <span className="text-[10px] px-2 py-1 bg-cyan-400/10 text-cyan-300 font-bold tracking-widest uppercase rounded">Ledger Balance Active</span>
+        </div>
+
+        {(() => {
+          const parseCurrency = (val: string | undefined | null) => {
+            if (!val) return 0;
+            const clean = val.replace(/[^\d]/g, "");
+            return parseInt(clean, 10) || 0;
+          };
+
+          const formatINR = (num: number) => {
+            return "₹" + num.toLocaleString("en-IN");
+          };
+
+          const clientInflows = clients.map(c => ({
+            id: c.id,
+            name: c.brandName,
+            value: parseCurrency(c.monthlyPackage),
+            packageStr: c.monthlyPackage
+          })).sort((a, b) => b.value - a.value);
+
+          const employeeOutflows = employees.map(e => ({
+            id: e.id,
+            name: e.name,
+            role: e.role,
+            status: e.activeStatus,
+            value: e.activeStatus === "Active" ? parseCurrency(e.salary) : 0,
+            salaryStr: e.salary
+          })).sort((a, b) => b.value - a.value);
+
+          const totalRevenue = clientInflows.reduce((acc, c) => acc + c.value, 0);
+          const totalExpenses = employeeOutflows.reduce((acc, e) => acc + e.value, 0);
+          const netProfit = totalRevenue - totalExpenses;
+          const profitPercentage = totalRevenue > 0 ? Math.round((netProfit / totalRevenue) * 100) : 0;
+
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
+              {/* BRAND REVENUE PACKAGE STREAM */}
+              <div className="p-4 bg-white/5 rounded-xl border border-white/5 space-y-3 AN-ledger-column">
+                <div className="flex justify-between items-center text-xs border-b border-white/5 pb-2">
+                  <span className="font-bold text-slate-300 uppercase tracking-wider">Recurring Brand Revenue</span>
+                  <span className="text-emerald-400 font-black">{formatINR(totalRevenue)}/mo</span>
+                </div>
+                <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+                  {clientInflows.map(c => (
+                    <div key={c.id} className="flex justify-between items-center text-[11px] text-slate-300 bg-white/5 p-2 rounded border border-white/5">
+                      <span>{c.name}</span>
+                      <span className="font-bold text-slate-150">{c.packageStr || "₹0/mo"}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* ROSTER COMPENSATION OVERHEADS */}
+              <div className="p-4 bg-white/5 rounded-xl border border-white/5 space-y-3 AN-ledger-column">
+                <div className="flex justify-between items-center text-xs border-b border-white/5 pb-2">
+                  <span className="font-bold text-slate-300 uppercase tracking-wider">Specialist Payroll (Active)</span>
+                  <span className="text-red-400 font-black">{formatINR(totalExpenses)}/mo</span>
+                </div>
+                <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+                  {employeeOutflows.map(e => (
+                    <div key={e.id} className="flex justify-between items-center text-[11px] text-slate-300 bg-white/5 p-2 rounded border border-white/5">
+                      <div>
+                        <p className="font-bold text-slate-100">{e.name}</p>
+                        <p className="text-[9px] text-slate-400 capitalize">{e.role.split(" ")[0]} • {e.status}</p>
+                      </div>
+                      <span className={`font-bold ${e.status === "Active" ? "text-slate-150" : "text-slate-500 line-through"}`}>
+                        {e.salaryStr || "₹0/mo"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* BOTTOM-LINE CAPITAL NET RETURN */}
+              <div className="p-4 bg-emerald-950/20 rounded-xl border border-emerald-500/10 space-y-4 flex flex-col justify-between AN-ledger-column">
+                <div>
+                  <div className="text-xs font-bold text-emerald-400 uppercase tracking-wider border-b border-emerald-500/10 pb-1.5">
+                    Net Profit Margin Report
+                  </div>
+                  <div className="space-y-3 pt-3">
+                    <div>
+                      <span className="text-[10px] text-slate-400 block font-bold uppercase">Net Monthly Yield</span>
+                      <p className={`text-2xl font-black ${netProfit >= 0 ? "text-emerald-400" : "text-amber-500"}`}>
+                        {formatINR(netProfit)}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 block font-bold uppercase">ROI Efficiency Ratio</span>
+                      <p className="text-sm font-bold text-slate-200">
+                        {profitPercentage}% of Revenue Retained
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-[9.5px] text-slate-450 leading-normal bg-black/20 p-2.5 rounded border border-white/5">
+                  🛡️ This ledger recalculates automatically whenever you modify contracts on the Client CRM or salary compensations on the Roster Specialist grid.
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
     </div>
   );
 }
