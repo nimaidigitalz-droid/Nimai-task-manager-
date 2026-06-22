@@ -1,6 +1,22 @@
 import React, { useState } from "react";
-import { CheckSquare, Plus, Trash2, Edit, Check, Eye, HelpCircle, User, Calendar, ExternalLink, RefreshCw, Layers } from "lucide-react";
+import { CheckSquare, Plus, Trash2, Edit, Check, Eye, HelpCircle, User, Calendar, ExternalLink, RefreshCw, Layers, Tag } from "lucide-react";
 import { Client, Employee, Task, TaskStatus, TaskCategory, CustomizationSettings } from "../types";
+
+const PRESET_TAGS = [
+  "Priority: Urgent",
+  "Priority: High",
+  "Priority: Medium",
+  "Priority: Low",
+  "Project: Static Post",
+  "Project: Reel Editing",
+  "Project: Carousel",
+  "Project: Copywriter",
+  "Project: Shoot",
+  "Project: Website",
+  "Project: Ads",
+  "Client: Review Required",
+  "Client: Approved"
+];
 
 interface TaskModuleProps {
   tasks: Task[];
@@ -16,6 +32,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
   const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [filterClient, setFilterClient] = useState("");
   const [filterEmployee, setFilterEmployee] = useState("");
+  const [filterTag, setFilterTag] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
 
@@ -33,6 +50,24 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
   const [fileLink, setFileLink] = useState("");
   const [clientApprovalRequired, setClientApprovalRequired] = useState(false);
   const [internalApprovalRequired, setInternalApprovalRequired] = useState(true);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [customTagInput, setCustomTagInput] = useState("");
+
+  const handleToggleFormTag = (tag: string) => {
+    if (selectedTags.includes(tag)) {
+      setSelectedTags(selectedTags.filter(t => t !== tag));
+    } else {
+      setSelectedTags([...selectedTags, tag]);
+    }
+  };
+
+  const handleAddCustomTag = () => {
+    const cleanTag = customTagInput.trim();
+    if (cleanTag && !selectedTags.includes(cleanTag)) {
+      setSelectedTags([...selectedTags, cleanTag]);
+      setCustomTagInput("");
+    }
+  };
 
   // Quick helper to fetch brand names
   const getBrandName = (id: string) => clients.find(c => c.id === id)?.brandName || "No Brand";
@@ -74,6 +109,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
         internalApprovalRequired,
         internalApproved: existing?.internalApproved || false,
         clientApproved: existing?.clientApproved || false,
+        tags: selectedTags,
       };
 
       onUpdateTask(updatedTask);
@@ -85,6 +121,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
       setDescription("");
       setChecklistText("");
       setFileLink("");
+      setSelectedTags([]);
       return;
     }
 
@@ -115,6 +152,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
       internalApprovalRequired,
       internalApproved: false,
       clientApproved: false,
+      tags: selectedTags,
     };
 
     onAddTask(newTask);
@@ -125,6 +163,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
     setDescription("");
     setChecklistText("");
     setFileLink("");
+    setSelectedTags([]);
   };
 
   const handleToggleChecklist = (task: Task, itemId: string) => {
@@ -149,6 +188,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
   const filteredTasks = tasks.filter(t => {
     if (filterClient && t.clientId !== filterClient) return false;
     if (filterEmployee && t.assignedEmployeeId !== filterEmployee) return false;
+    if (filterTag && !(t.tags || []).includes(filterTag)) return false;
     return true;
   });
 
@@ -265,6 +305,84 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
             <textarea className="w-full bg-slate-900 border border-white/10 rounded-lg p-2 text-xs text-slate-200 outline-none" rows={2} placeholder="Explain specific details, content notes, design aspects..." value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
 
+          {/* Custom Tagging Section */}
+          <div className="p-4 bg-slate-950/45 rounded-xl border border-white/10 space-y-3.5 text-xs">
+            <span className="font-extrabold text-slate-200 flex items-center gap-1.5 font-mono uppercase text-[10px] tracking-widest text-cyan-400">
+              <Tag className="w-4 h-4" /> Categorization & Tagging Directory
+            </span>
+            
+            <div className="space-y-1">
+              <span className="text-[10px] text-slate-400 font-medium block">Active Selected Tags on Task:</span>
+              <div className="flex flex-wrap gap-1.5 min-h-[36px] p-2 bg-slate-900 border border-white/5 rounded-lg">
+                {selectedTags.length === 0 ? (
+                  <span className="text-[10px] text-slate-500 italic font-medium p-1">No tags assigned yet. Click preset pills or type a custom tag below.</span>
+                ) : (
+                  selectedTags.map(tag => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-cyan-400/10 border border-cyan-400/30 text-cyan-300"
+                    >
+                      #{tag}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFormTag(tag)}
+                        className="text-cyan-500 hover:text-cyan-200 text-xs font-bold leading-none shrink-0"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[10px] text-slate-400 font-medium block">Select Project Categories & Priorities Presets:</span>
+              <div className="flex flex-wrap gap-1 p-2 bg-white/2 rounded-lg border border-white/5 max-h-[110px] overflow-y-auto">
+                {PRESET_TAGS.map(tag => {
+                  const isSelected = selectedTags.includes(tag);
+                  return (
+                    <button
+                      type="button"
+                      key={tag}
+                      onClick={() => handleToggleFormTag(tag)}
+                      className={`px-2 py-0.5 rounded-full text-[9px] font-semibold tracking-wide border transition-all cursor-pointer ${
+                        isSelected
+                          ? "bg-cyan-500 text-slate-950 border-cyan-400 font-black shadow-[0_0_10px_rgba(34,211,238,0.25)]"
+                          : "bg-slate-900 border-white/15 text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                className="flex-1 bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-slate-100 outline-none focus:border-cyan-400"
+                placeholder="Type dynamic custom tags... (e.g. CampaignA, Launch-Q2, Draft-3)"
+                value={customTagInput}
+                onChange={(e) => setCustomTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddCustomTag();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={handleAddCustomTag}
+                className="px-4 py-2 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 font-bold rounded-lg border border-cyan-500/25 cursor-pointer text-xs"
+              >
+                Add Tag
+              </button>
+            </div>
+          </div>
+
           <div className="flex gap-2">
             <button type="submit" className="flex-1 py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider">
               {editingTaskId ? "Save task changes" : "Inject Task to Roster"}
@@ -280,6 +398,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
                   setDescription("");
                   setChecklistText("");
                   setFileLink("");
+                  setSelectedTags([]);
                 }}
                 className="px-5 py-3 bg-white/10 hover:bg-white/20 text-slate-300 font-bold rounded-xl text-xs uppercase"
               >
@@ -290,22 +409,70 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
         </form>
       )}
 
-      {/* FILTER BAR */}
-      <div className="flex flex-wrap gap-4 p-4 bg-white/5 rounded-xl border border-white/10 text-xs">
-        <div className="flex items-center gap-2">
-          <span className="text-slate-400">Brand:</span>
-          <select className="bg-slate-900 border border-white/5 rounded p-1.5 text-slate-200" value={filterClient} onChange={(e) => setFilterClient(e.target.value)}>
-            <option value="">All Brands</option>
-            {clients.map(c => <option key={c.id} value={c.id}>{c.brandName}</option>)}
-          </select>
+      {/* FILTER BAR WITH TAG FILTERING */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-4 p-4 bg-white/5 rounded-xl border border-white/10 text-xs items-center">
+          <div className="flex items-center gap-2">
+            <span className="text-slate-400 font-medium">Brand:</span>
+            <select className="bg-slate-900 border border-white/5 rounded p-1.5 text-slate-200 outline-none focus:border-cyan-400" value={filterClient} onChange={(e) => setFilterClient(e.target.value)}>
+              <option value="">All Brands</option>
+              {clients.map(c => <option key={c.id} value={c.id}>{c.brandName}</option>)}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-slate-400 font-medium">Staff Assigned:</span>
+            <select className="bg-slate-900 border border-white/5 rounded p-1.5 text-slate-200 outline-none focus:border-cyan-400" value={filterEmployee} onChange={(e) => setFilterEmployee(e.target.value)}>
+              <option value="">All Employees</option>
+              {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-slate-200 font-semibold flex items-center gap-1">
+              <Tag className="w-3.5 h-3.5 text-cyan-400" /> Filter by Tag:
+            </span>
+            <select className="bg-slate-900 border border-white/10 text-cyan-400 font-bold rounded p-1.5 text-xs outline-none focus:border-cyan-400" value={filterTag} onChange={(e) => setFilterTag(e.target.value)}>
+              <option value="">All Tagged Values</option>
+              {Array.from(new Set(tasks.flatMap(tk => tk.tags || []))).filter(Boolean).map(tag => (
+                <option key={tag} value={tag}>#{tag}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-slate-400">Staff Assigned:</span>
-          <select className="bg-slate-900 border border-white/5 rounded p-1.5 text-slate-200" value={filterEmployee} onChange={(e) => setFilterEmployee(e.target.value)}>
-            <option value="">All Employees</option>
-            {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
-          </select>
-        </div>
+
+        {/* Dynamic Interactive Tag Filter Chips */}
+        {tasks.some(tk => tk.tags && tk.tags.length > 0) && (
+          <div className="flex flex-wrap gap-1.5 p-3 bg-slate-950/45 rounded-xl border border-white/5 text-xs items-center pl-4 animate-fadeIn">
+            <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-widest mr-1 flex items-center gap-1 pr-1 border-r border-white/10">
+              <Tag className="w-3 h-3 text-cyan-400" /> Active Tag Index:
+            </span>
+            <button
+              onClick={() => setFilterTag("")}
+              className={`px-2.5 py-0.5 rounded-full text-[9px] uppercase font-black tracking-wider border cursor-pointer transition-all ${
+                filterTag === ""
+                  ? "bg-cyan-500 text-slate-950 border-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.2)]"
+                  : "bg-transparent border-white/10 text-slate-400 hover:text-slate-200 hover:border-white/20"
+              }`}
+            >
+              Show All
+            </button>
+            {Array.from(new Set(tasks.flatMap(tk => tk.tags || []))).filter(Boolean).map(tag => {
+              const isActive = filterTag === tag;
+              return (
+                <button
+                  key={tag}
+                  onClick={() => setFilterTag(isActive ? "" : tag)}
+                  className={`px-2.5 py-0.5 rounded-full text-[9px] uppercase font-black tracking-wider border cursor-pointer transition-all ${
+                    isActive
+                      ? "bg-cyan-500 text-slate-950 border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.3)]"
+                      : "bg-cyan-500/5 hover:bg-cyan-500/15 border-cyan-500/20 text-cyan-400 hover:text-cyan-200"
+                  }`}
+                >
+                  #{tag}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {viewMode === "list" ? (
@@ -322,8 +489,27 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
                       t.priority === "Urgent" || t.priority === "High" ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" : "bg-cyan-400"
                     }`}></span>
                     <div>
-                      <h4 className="font-bold text-sm text-slate-100">{t.title}</h4>
-                      <div className="flex items-center gap-3 text-[10px] text-slate-400 mt-0.5 font-medium">
+                      <h4 className="font-bold text-sm text-slate-100 flex items-center flex-wrap gap-2">
+                        {t.title}
+                        {t.tags && t.tags.length > 0 && (
+                          <span className="flex flex-wrap gap-1">
+                            {t.tags.map(tag => (
+                              <span
+                                key={tag}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setFilterTag(tag);
+                                }}
+                                className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-cyan-450/10 border border-cyan-400/25 text-cyan-400 cursor-pointer hover:bg-cyan-400 hover:text-slate-950 transition-all font-sans"
+                                title={`Filter by tag: #${tag}`}
+                              >
+                                #{tag}
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </h4>
+                      <div className="flex items-center gap-3 text-[10px] text-slate-400 mt-1 font-medium">
                         <span className="font-bold text-cyan-400">{getBrandName(t.clientId)}</span>
                         <span>•</span>
                         <span>Category: {t.category}</span>
@@ -345,7 +531,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
                       ))}
                     </select>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 font-sans">
                       <button
                         onClick={() => {
                           setEditingTaskId(t.id);
@@ -362,6 +548,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
                           setFileLink(t.fileLink || "");
                           setInternalApprovalRequired(t.internalApprovalRequired);
                           setClientApprovalRequired(t.clientApprovalRequired);
+                          setSelectedTags(t.tags || []);
                           setShowAddForm(true);
                           // Scroll to top where the form exists
                           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -494,6 +681,7 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
                               setFileLink(t.fileLink || "");
                               setInternalApprovalRequired(t.internalApprovalRequired);
                               setClientApprovalRequired(t.clientApprovalRequired);
+                              setSelectedTags(t.tags || []);
                               setShowAddForm(true);
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                             }}
@@ -508,11 +696,29 @@ export default function TaskModule({ tasks, clients, employees, customSettings, 
 
                       <h5 className="font-medium text-xs text-slate-100 group-hover:text-cyan-300 transition-colors leading-snug">{t.title}</h5>
 
+                      {t.tags && t.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-1.5">
+                          {t.tags.map(tag => (
+                            <span
+                              key={tag}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFilterTag(tag);
+                              }}
+                              className="px-1.5 py-0.5 rounded-full text-[7.5px] font-black uppercase bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 cursor-pointer hover:bg-cyan-400 hover:text-slate-950 transition-all font-sans"
+                              title={`Filter by tag: #${tag}`}
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
                       {/* quick selector to change stage */}
                       <div className="flex justify-between items-center pt-2 mt-2 border-t border-white/5 text-[9px] text-slate-400">
                         <span>Staff: {getEmployeeName(t.assignedEmployeeId).split(" ")[0]}</span>
                         <select
-                          className="bg-[#021324] border border-white/10 text-slate-300 rounded text-[8px] p-0.5 max-w-[70px]"
+                          className="bg-[#021324] border border-white/10 text-slate-300 rounded text-[8px] p-0.5 max-w-[70px] outline-none"
                           value={t.status}
                           onChange={(e) => handleStatusChange(t, e.target.value)}
                         >

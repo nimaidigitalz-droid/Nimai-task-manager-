@@ -98,6 +98,7 @@ export interface Task {
   internalApprovalRequired: boolean;
   internalApproved?: boolean;
   clientApproved?: boolean;
+  tags?: string[];
 }
 
 export type ShootStatus =

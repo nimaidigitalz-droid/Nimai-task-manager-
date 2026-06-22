@@ -1397,7 +1397,17 @@ export default function EmployeeDashboard({
                           </span>
                         </div>
 
-                        <div className="flex justify-between items-center text-[10px] text-slate-400">
+                        {t.tags && t.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {t.tags.map(tag => (
+                              <span key={tag} className="text-[7.5px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-400/5 border border-cyan-400/20 text-cyan-400">
+                                #{tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex justify-between items-center text-[10px] text-slate-400 pt-1">
                           <span>SLA Goal: {t.deadline}</span>
                           <span className="font-bold text-slate-300 uppercase">{t.status}</span>
                         </div>
@@ -1418,7 +1428,18 @@ export default function EmployeeDashboard({
                         <div className="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-6 animate-fadeIn">
                           <div className="flex justify-between items-start flex-wrap gap-4 border-b border-white/5 pb-4">
                             <div>
-                              <span className="text-[10px] text-cyan-400 uppercase font-black tracking-wide">ACTIVELY STRUCTURING DELIVERABLE</span>
+                              <div className="flex items-center flex-wrap gap-2">
+                                <span className="text-[10px] text-cyan-400 uppercase font-black tracking-wide">ACTIVELY STRUCTURING DELIVERABLE</span>
+                                {activeTask.tags && activeTask.tags.length > 0 && (
+                                  <span className="flex flex-wrap gap-1">
+                                    {activeTask.tags.map(tag => (
+                                      <span key={tag} className="text-[7.5px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-400/10 border border-cyan-400/25 text-cyan-400 font-sans">
+                                        #{tag}
+                                      </span>
+                                    ))}
+                                  </span>
+                                )}
+                              </div>
                               <h3 className="text-lg font-bold text-slate-100 mt-1">{activeTask.title}</h3>
                               <p className="text-xs text-slate-300 mt-2">{activeTask.description}</p>
                             </div>
