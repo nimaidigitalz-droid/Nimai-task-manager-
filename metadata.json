@@ -1,0 +1,6 @@
+{
+  "name": "Nimai Digitalz OS",
+  "description": "An AI-powered customizable agency operating system designed for managing clients, employees, tasks, shoots, and content workflows with automated system generation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,340 @@
+import React, { useState, useEffect } from "react";
+import {
+  LayoutDashboard,
+  UserCircle,
+  Users,
+  CheckSquare,
+  Camera,
+  Calendar,
+  Settings,
+  Sparkles,
+  BarChart3,
+  Waves
+} from "lucide-react";
+
+import { Client, Employee, Task, ShootPlan, ContentCalendarItem, CustomizationSettings } from "./types";
+import {
+  SEED_CLIENTS,
+  SEED_EMPLOYEES,
+  SEED_TASKS,
+  SEED_SHOOTS,
+  SEED_CONTENT_CALENDAR,
+  DEFAULT_CUSTOMIZATION
+} from "./data/seedData";
+
+// Modular Sub-components Import
+import DashView from "./components/DashView";
+import ClientCRM from "./components/ClientCRM";
+import RosterModule from "./components/RosterModule";
+import TaskModule from "./components/TaskModule";
+import CalendarAndProduction from "./components/CalendarAndProduction";
+import CustomizerPanel from "./components/CustomizerPanel";
+import AiBriefing from "./components/AiBriefing";
+import ReportsModule from "./components/ReportsModule";
+import LoginScreen from "./components/LoginScreen";
+import EmployeeDashboard from "./components/EmployeeDashboard";
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<string>("dashboard");
+
+  // Persistent States
+  const [clients, setClients] = useState<Client[]>(() => {
+    const local = localStorage.getItem("nimai_clients");
+    return local ? JSON.parse(local) : SEED_CLIENTS;
+  });
+
+  const [employees, setEmployees] = useState<Employee[]>(() => {
+    const local = localStorage.getItem("nimai_employees");
+    return local ? JSON.parse(local) : SEED_EMPLOYEES;
+  });
+
+  const [tasks, setTasks] = useState<Task[]>(() => {
+    const local = localStorage.getItem("nimai_tasks");
+    return local ? JSON.parse(local) : SEED_TASKS;
+  });
+
+  const [shoots, setShoots] = useState<ShootPlan[]>(() => {
+    const local = localStorage.getItem("nimai_shoots");
+    return local ? JSON.parse(local) : SEED_SHOOTS;
+  });
+
+  const [contentCalendar, setContentCalendar] = useState<ContentCalendarItem[]>(() => {
+    const local = localStorage.getItem("nimai_content_calendar");
+    return local ? JSON.parse(local) : SEED_CONTENT_CALENDAR;
+  });
+
+  const [customSettings, setCustomSettings] = useState<CustomizationSettings>(() => {
+    const local = localStorage.getItem("nimai_custom_settings");
+    return local ? JSON.parse(local) : DEFAULT_CUSTOMIZATION;
+  });
+
+  // Current session auth state
+  const [currentUser, setCurrentUser] = useState<Employee | null>(() => {
+    const local = localStorage.getItem("nimai_current_user");
+    return local ? JSON.parse(local) : null;
+  });
+
+  // Sync back to local storage
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem("nimai_current_user", JSON.stringify(currentUser));
+    } else {
+      localStorage.removeItem("nimai_current_user");
+    }
+  }, [currentUser]);
+
+  // Sync back to local storage
+  useEffect(() => {
+    localStorage.setItem("nimai_clients", JSON.stringify(clients));
+  }, [clients]);
+
+  useEffect(() => {
+    localStorage.setItem("nimai_employees", JSON.stringify(employees));
+  }, [employees]);
+
+  useEffect(() => {
+    localStorage.setItem("nimai_tasks", JSON.stringify(tasks));
+  }, [tasks]);
+
+  useEffect(() => {
+    localStorage.setItem("nimai_shoots", JSON.stringify(shoots));
+  }, [shoots]);
+
+  useEffect(() => {
+    localStorage.setItem("nimai_content_calendar", JSON.stringify(contentCalendar));
+  }, [contentCalendar]);
+
+  useEffect(() => {
+    localStorage.setItem("nimai_custom_settings", JSON.stringify(customSettings));
+  }, [customSettings]);
+
+  // CRUD handlers
+  const handleAddClient = (nc: Client) => setClients([...clients, nc]);
+  const handleDeleteClient = (id: string) => setClients(clients.filter(c => c.id !== id));
+
+  const handleAddEmployee = (ne: Employee) => setEmployees([...employees, ne]);
+  const handleDeleteEmployee = (id: string) => setEmployees(employees.filter(e => e.id !== id));
+
+  const handleAddTask = (nt: Task) => setTasks([nt, ...tasks]);
+  const handleUpdateTask = (ut: Task) => setTasks(tasks.map(t => t.id === ut.id ? ut : t));
+  const handleDeleteTask = (id: string) => setTasks(tasks.filter(t => t.id !== id));
+
+  const handleAddShoot = (ns: ShootPlan) => setShoots([ns, ...shoots]);
+  const handleUpdateShoot = (us: ShootPlan) => setShoots(shoots.map(s => s.id === us.id ? us : s));
+  const handleDeleteShoot = (id: string) => setShoots(shoots.filter(s => s.id !== id));
+
+  const handleAddContent = (nci: ContentCalendarItem) => setContentCalendar([nci, ...contentCalendar]);
+  const handleUpdateContent = (uci: ContentCalendarItem) => setContentCalendar(contentCalendar.map(cc => cc.id === uci.id ? uci : cc));
+  const handleDeleteContent = (id: string) => setContentCalendar(contentCalendar.filter(cc => cc.id !== id));
+
+  // Magic AI Systems Applicator
+  const handleApplySystemFromAI = (templateName: string, steps: string[], rule: string, checklist: string[]) => {
+    // 1. Add new customized task template programmatically
+    const updatedCustom = {
+      ...customSettings,
+      taskTemplates: [
+        ...customSettings.taskTemplates,
+        { name: templateName, steps }
+      ]
+    };
+    setCustomSettings(updatedCustom);
+
+    // 2. Add as system notification of success
+    alert(`AI system configuration linked! Placed template "${templateName}" directly in Settings.`);
+  };
+
+  const handleInjectTasksFromAI = (generated: Task[]) => {
+    setTasks([...generated, ...tasks]);
+    setActiveTab("tasks");
+    alert(`Successfully injected ${generated.length} strategic subtasks to the main queue!`);
+  };
+
+  // Auth gate checks
+  if (!currentUser) {
+    return <LoginScreen employees={employees} onLogin={(user: any) => setCurrentUser(user)} />;
+  }
+
+  // Redirect specialized non-admin employees to their dedicated workplace
+  if (currentUser.role !== "Founder/Admin") {
+    return (
+      <EmployeeDashboard
+        currentUser={currentUser}
+        clients={clients}
+        employees={employees}
+        tasks={tasks}
+        shoots={shoots}
+        contentCalendar={contentCalendar}
+        customSettings={customSettings}
+        onUpdateTask={handleUpdateTask}
+        onUpdateContent={handleUpdateContent}
+        onLogout={() => setCurrentUser(null)}
+      />
+    );
+  }
+
+  // Render correct panel
+  const renderPanel = () => {
+    switch (activeTab) {
+      case "dashboard":
+        return <DashView clients={clients} employees={employees} tasks={tasks} shoots={shoots} onNavigateToTab={setActiveTab} />;
+      case "clients":
+        return <ClientCRM clients={clients} tasks={tasks} customSettings={customSettings} onAddClient={handleAddClient} onDeleteClient={handleDeleteClient} />;
+      case "employees":
+        return <RosterModule employees={employees} customSettings={customSettings} onAddEmployee={handleAddEmployee} onDeleteEmployee={handleDeleteEmployee} />;
+      case "tasks":
+        return <TaskModule tasks={tasks} clients={clients} employees={employees} customSettings={customSettings} onAddTask={handleAddTask} onUpdateTask={handleUpdateTask} onDeleteTask={handleDeleteTask} />;
+      case "calendar":
+        return (
+          <CalendarAndProduction
+            shoots={shoots}
+            contentCalendar={contentCalendar}
+            clients={clients}
+            employees={employees}
+            onAddShoot={handleAddShoot}
+            onUpdateShoot={handleUpdateShoot}
+            onDeleteShoot={handleDeleteShoot}
+            onAddContent={handleAddContent}
+            onUpdateContent={handleUpdateContent}
+            onDeleteContent={handleDeleteContent}
+          />
+        );
+      case "customizer":
+        return <CustomizerPanel customSettings={customSettings} onUpdateSettings={setCustomSettings} />;
+      case "ai":
+        return <AiBriefing clients={clients} employees={employees} tasks={tasks} onApplySystem={handleApplySystemFromAI} onInjectTasks={handleInjectTasksFromAI as any} />;
+      case "reports":
+        return <ReportsModule tasks={tasks} clients={clients} employees={employees} contentCalendar={contentCalendar} />;
+      default:
+        return <DashView clients={clients} employees={employees} tasks={tasks} shoots={shoots} onNavigateToTab={setActiveTab} />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#020d1a] text-slate-100 flex overflow-hidden font-sans relative">
+      {/* OCEAN GRADIENT GLOW ORBS IN BACKGROUND */}
+      <div className="absolute inset-0 pointer-events-none opacity-45 overflow-hidden z-0">
+        <div className="absolute top-[-20%] left-[-20%] w-[60%] h-[60%] bg-cyan-600 rounded-full blur-[200px]"></div>
+        <div className="absolute bottom-[-20%] right-[-10%] w-[70%] h-[70%] bg-blue-900 rounded-full blur-[200px]"></div>
+      </div>
+
+      {/* SIDEBAR FOR GLASSMOPRHIC THEMING */}
+      <aside className="w-64 h-screen bg-white/5 backdrop-blur-xl border-r border-white/10 flex flex-col justify-between z-10 relative">
+        <div>
+          <div className="p-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-cyan-400 rounded-xl shadow-[0_0_20px_rgba(34,211,238,0.4)] flex items-center justify-center text-[#020d1a] font-bold text-xl">
+                🌊
+              </div>
+              <div>
+                <h1 className="text-lg font-bold tracking-tight leading-none">
+                  NIMAI <span className="text-cyan-400">OS</span>
+                </h1>
+                <span className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">
+                  Digitalz Engine
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <nav className="px-4 space-y-1">
+            <SidebarItem label="Dashboard" active={activeTab === "dashboard"} icon={<LayoutDashboard className="w-4 h-4" />} onClick={() => setActiveTab("dashboard")} />
+            <SidebarItem label="Brand CRM" active={activeTab === "clients"} icon={<UserCircle className="w-4 h-4" />} onClick={() => setActiveTab("clients")} />
+            <SidebarItem label="Roster Staff" active={activeTab === "employees"} icon={<Users className="w-4 h-4" />} onClick={() => setActiveTab("employees")} />
+            <SidebarItem label="Operations Queue" active={activeTab === "tasks"} icon={<CheckSquare className="w-4 h-4" />} onClick={() => setActiveTab("tasks")} />
+            <SidebarItem label="Production & Calendar" active={activeTab === "calendar"} icon={<Calendar className="w-4 h-4" />} onClick={() => setActiveTab("calendar")} />
+            <SidebarItem label="Performance Reports" active={activeTab === "reports"} icon={<BarChart3 className="w-4 h-4" />} onClick={() => setActiveTab("reports")} />
+
+            <div className="pt-6 pb-1 text-[10px] text-slate-500 uppercase tracking-widest font-black px-4">
+              AI Engines
+            </div>
+            <SidebarItem label="Ask Nimai AI" active={activeTab === "ai"} icon={<Sparkles className="w-4 h-4" />} onClick={() => setActiveTab("ai")} isSpecial />
+            <SidebarItem label="DNA Settings" active={activeTab === "customizer"} icon={<Settings className="w-4 h-4" />} onClick={() => setActiveTab("customizer")} />
+          </nav>
+        </div>
+
+        {/* WORKLOAD SUMMARY SLURRY IN FOOTER SIDEBAR */}
+        <div className="p-6">
+          <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
+            <div className="text-xs text-slate-400 font-bold mb-2 flex items-center gap-1">
+              <Waves className="w-3.5 h-3.5 text-cyan-400" /> Operational efficiency
+            </div>
+            <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+              <div className="bg-cyan-400 w-[82%] h-full rounded-full shadow-[0_0_10px_rgba(34,211,238,0.5)]"></div>
+            </div>
+            <div className="text-[10px] mt-2 text-slate-400 font-medium">Core Utilization: 82%</div>
+          </div>
+        </div>
+      </aside>
+
+      {/* CORE DISPLAY WINDOW */}
+      <main className="flex-1 h-screen overflow-y-auto z-10 relative flex flex-col">
+        {/* HEADER BRAND BAR */}
+        <header className="h-20 flex items-center justify-between px-8 bg-white/5 backdrop-blur-md border-b border-white/10">
+          <div>
+            <h1 className="text-lg font-bold tracking-tight uppercase">
+              {activeTab === "dashboard" && "Dashboard Highlights"}
+              {activeTab === "clients" && "Brand Relations Panel"}
+              {activeTab === "employees" && "Creative Specialist Roster"}
+              {activeTab === "tasks" && "Operations Production Flow"}
+              {activeTab === "calendar" && "Multi platform Content Roadmap"}
+              {activeTab === "reports" && "Systems Analytics Quotient"}
+              {activeTab === "customizer" && "Custom variable configurations"}
+              {activeTab === "ai" && "Generative systems architect"}
+            </h1>
+            <p className="text-[11px] text-slate-400 capitalize">Nimai Digitalz OS • Operational Command</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex -space-x-1.5">
+              <div className="w-7 h-7 rounded-full border-2 border-[#020d1a] bg-slate-400 flex items-center justify-center font-bold text-[9px] text-[#020d1a]">R</div>
+              <div className="w-7 h-7 rounded-full border-2 border-[#020d1a] bg-cyan-400 flex items-center justify-center font-bold text-[9px] text-[#020d1a]">P</div>
+              <div className="w-7 h-7 rounded-full border-2 border-[#020d1a] bg-emerald-400 flex items-center justify-center font-bold text-[9px] text-[#020d1a]">S</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="px-3.5 py-1.5 bg-cyan-500 text-slate-950 rounded-lg text-xs font-black shadow-lg">FOUNDER ACTIVE</div>
+              <button
+                onClick={() => setCurrentUser(null)}
+                className="p-1.5 bg-white/5 border border-white/10 hover:bg-white/10 text-slate-350 hover:text-red-400 rounded-lg transition-all text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                title="Sign out of current admin session"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* CONTAINER SCROLLING VIEWS */}
+        <div className="p-8 flex-1 max-w-7xl w-full mx-auto pb-16">
+          {renderPanel()}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+interface SidebarItemProps {
+  label: string;
+  active: boolean;
+  icon: React.ReactNode;
+  onClick: () => void;
+  isSpecial?: boolean;
+}
+
+function SidebarItem({ label, active, icon, onClick, isSpecial }: SidebarItemProps) {
+  return (
+    <div
+      onClick={onClick}
+      className={`flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all border text-sm font-semibold ${
+        active
+          ? isSpecial
+            ? "bg-cyan-500/10 text-cyan-400 border-cyan-400/35 shadow-[0_0_15px_rgba(34,211,238,0.15)]"
+            : "bg-white/10 text-cyan-300 border-white/10 shadow-sm"
+          : isSpecial
+          ? "text-cyan-400 hover:bg-cyan-500/5 border-transparent"
+          : "text-slate-400 hover:bg-white/5 border-transparent hover:text-slate-200"
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+    </div>
+  );
+}
